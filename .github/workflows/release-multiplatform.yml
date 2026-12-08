@@ -1,0 +1,74 @@
+name: Release Multi-Piattaforma (Web + Android + iOS)
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Piattaforme da buildare'
+        required: true
+        default: all
+        type: choice
+        options:
+          - all
+          - android
+          - ios
+          - web
+      build_mode:
+        description: 'Modalità di compilazione mobile'
+        required: true
+        default: release
+        type: choice
+        options:
+          - release
+          - debug
+
+permissions:
+  contents: write
+
+jobs:
+  web:
+    if: ${{ !inputs.target || inputs.target == 'all' || inputs.target == 'web' }}
+    uses: ./.github/workflows/ci-web.yml
+
+  android:
+    if: ${{ !inputs.target || inputs.target == 'all' || inputs.target == 'android' }}
+    uses: ./.github/workflows/build-android.yml
+    with:
+      build_type: ${{ inputs.build_mode || 'release' }}
+    secrets: inherit
+
+  ios:
+    if: ${{ !inputs.target || inputs.target == 'all' || inputs.target == 'ios' }}
+    uses: ./.github/workflows/build-ios.yml
+    with:
+      build_type: ${{ inputs.build_mode == 'debug' && 'simulator' || 'release' }}
+    secrets: inherit
+
+  publish-release:
+    name: Pubblica GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [web, android, ios]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+
+      - name: Create Web archive
+        run: |
+          if [ -d "release-artifacts/web-pwa-dist" ]; then
+            tar -czf "release-artifacts/web-pwa-${GITHUB_REF_NAME}.tar.gz" -C release-artifacts/web-pwa-dist .
+          fi
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            release-artifacts/web-pwa-*.tar.gz
+            release-artifacts/android-release-artifacts/*
+            release-artifacts/ios-release-artifacts/*.ipa

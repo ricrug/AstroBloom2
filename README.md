@@ -1,11 +1,85 @@
-<div align="center">
+# AstroViaggio — AstroBloom2
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+**AstroViaggio** è una web app educativa e multi-piattaforma per esplorare il Sistema Solare in 3D, guidare una navicella spaziale, simulare atterraggi planetari, scendere sulla superficie dei pianeti e sperimentare laboratori scientifici interattivi.
 
-  <h1>Built with AI Studio</h2>
+Progetto realizzato per la **Scuola Primaria Re David (Bari)** · *Credits: AstroBloom*.
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+---
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+## Prova subito la WebApp online
 
-</div>
+- **WebApp live (GitHub Pages)**: [**https://ricrug.github.io/AstroBloom2/**](https://ricrug.github.io/AstroBloom2/)
+- **Repository GitHub**: [https://github.com/ricrug/AstroBloom2](https://github.com/ricrug/AstroBloom2)
+
+> L'app supporta la **modalità schermo intero (Fullscreen)** all'avvio (toccando la schermata iniziale o alla prima interazione, con pulsante dedicato nella barra in alto) ed è installabile come **PWA** su computer, smartphone Android e iPhone/iPad per funzionare anche offline.
+
+---
+
+## Funzionalità principali
+
+- **Enciclopedia del Sistema Solare (11 corpi celesti)**: schede interattive dal Sole a Plutone con modelli 3D rotabili, gravità, atmosfera, satelliti, peso calcolato su ogni pianeta e curiosità scientifiche.
+- **Esplorazione Spaziale 3D e Cabina di Pilotaggio**: volo libero fra i pianeti con orientamento dinamico della navicella, evidenziazione automatica del pianeta in avvicinamento e vista in prima persona dal cockpit.
+- **Simulatore di Atterraggio (Lander)**: discesa controllata con fisica gravitazionale realistica specifica per ogni corpo celeste.
+- **Esplorazione sulla Superficie (EVA)**: camminata e salti con inerzia e gravità reale del pianeta, pannello laterale dei siti e campioni, manufatti umani storici (rover, droni, lander, sonde e bandiere) modellati sul terreno, foto ufficiali **NASA / ESA** e rientro nel lander avvicinandosi alla scaletta.
+- **7 Laboratori Scientifici Interattivi**: esperimenti guidati su peso nello spazio, età planetaria, orbite, temperature, distanze e caratteristiche del Sistema Solare.
+- **Curiosità, Quiz Galattico & Asteroid Dodge**: domande a scelta multipla, vero/falso, sblocco di badge da esploratore e minigioco arcade di schivata asteroidi.
+- **Personalizzazione Astronauta Chibi**: scegli nome, carnagione, capelli, occhi, tuta spaziale e dettagli del tuo esploratore.
+
+---
+
+## Architettura e Stack Tecnologico
+
+- **Frontend**: React 19, TypeScript, Vite 8, Tailwind CSS v4
+- **PWA & Offline**: `vite-plugin-pwa` (Service Worker con caching completo degli asset e manifest `fullscreen`)
+- **Mobile Nativo**: Capacitor 9 (`@capacitor/android`, `@capacitor/ios`, `App`, `Haptics`, `StatusBar`, `Network`)
+
+Una singola codebase genera contemporaneamente la **WebApp/PWA**, l'app **Android** (`.apk` / `.aab`) e l'app **iOS** (`.app` / `.ipa`).
+
+---
+
+## Avvio in locale e Build
+
+Requisiti: **Node.js 24+** (consigliato per Capacitor 9) e **npm**.
+
+```bash
+# 1. Installa le dipendenze
+npm install
+
+# 2. Avvia in sviluppo (http://localhost:3000)
+npm run dev
+
+# 3. Build Web & PWA (root '/')
+npm run build:web
+
+# 4. Build WebApp pronta per GitHub Pages ('/AstroBloom2/')
+npm run build:pages
+
+# 5. Build multi-piattaforma (Web + Android + iOS)
+npm run build:all
+```
+
+Per pubblicare sul repository GitHub `ricrug/AstroBloom2`:
+
+```bash
+npm run release:github
+# oppure con tag di release multi-piattaforma:
+npm run release:github -- --tag v1.0.0
+```
+
+---
+
+## Pubblicazione automatica su GitHub
+
+Il repository include le pipeline GitHub Actions pronte all'uso:
+
+| Workflow | Trigger | Risultato |
+| :--- | :--- | :--- |
+| **Deploy WebApp (GitHub Pages)** | Push su `main` o tag `v*.*.*` | Pubblica la WebApp su [https://ricrug.github.io/AstroBloom2/](https://ricrug.github.io/AstroBloom2/) |
+| **CI Web & PWA** | Push / Pull Request | Verifica TypeScript, bundle Vite e Service Worker |
+| **Build Android** | Push / PR / Tag | Genera APK Debug e AAB/APK Release |
+| **Build iOS** | Push / PR / Tag | Genera build Simulator e `.ipa` firmata |
+| **Release Multi-Piattaforma** | Tag `v*.*.*` | Crea una GitHub Release con pacchetti Web, Android e iOS |
+
+> **Prima attivazione di GitHub Pages**: su GitHub aprire **Settings → Pages → Build and deployment → Source** e selezionare **GitHub Actions**.
+
+Per i dettagli completi su Android Studio, Xcode e firma dei pacchetti mobili, consulta [`docs/MULTIPLATFORM_SETUP.md`](docs/MULTIPLATFORM_SETUP.md).

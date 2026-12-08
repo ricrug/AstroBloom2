@@ -1,0 +1,8 @@
+{
+  "name": "AstroBloom",
+  "description": "A streamlined development environment for building multi-platform mobile apps and web versions using unified pipelines.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

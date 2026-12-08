@@ -1,0 +1,169 @@
+name: Build iOS (Capacitor)
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*.*.*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      build_type:
+        description: 'Tipo di build iOS'
+        required: true
+        default: simulator
+        type: choice
+        options:
+          - simulator
+          - release
+  workflow_call:
+    inputs:
+      build_type:
+        required: false
+        default: release
+        type: string
+
+concurrency:
+  group: build-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios:
+    name: Build iOS Simulator / Signed IPA
+    runs-on: macos-15
+    env:
+      BUILD_TYPE: ${{ inputs.build_type || (startsWith(github.ref, 'refs/tags/v') && 'release' || 'simulator') }}
+      IOS_SCHEME: App
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: TypeScript check
+        run: npm run lint
+
+      - name: Prepare and sync Capacitor iOS project
+        run: npm run ios:prepare
+
+      - name: Detect Xcode container (Workspace vs Project)
+        id: xcode
+        run: |
+          if [ -d "ios/App/App.xcworkspace" ]; then
+            echo "flag=-workspace" >> "$GITHUB_OUTPUT"
+            echo "path=ios/App/App.xcworkspace" >> "$GITHUB_OUTPUT"
+          else
+            echo "flag=-project" >> "$GITHUB_OUTPUT"
+            echo "path=ios/App/App.xcodeproj" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build iOS Simulator Verification (.app)
+        if: env.BUILD_TYPE == 'simulator'
+        run: |
+          xcodebuild \
+            ${{ steps.xcode.outputs.flag }} "${{ steps.xcode.outputs.path }}" \
+            -scheme "$IOS_SCHEME" \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath ios/build/derived \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+
+      - name: Upload iOS Simulator App Artifact
+        if: env.BUILD_TYPE == 'simulator'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-simulator-app
+          path: ios/build/derived/Build/Products/Debug-iphonesimulator/*.app
+          retention-days: 14
+
+      - name: Install Apple Signing Certificate & Provisioning Profile
+        if: env.BUILD_TYPE == 'release' && secrets.IOS_CERTIFICATE_BASE64 != ''
+        env:
+          IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
+          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+          IOS_PROVISION_PROFILE_BASE64: ${{ secrets.IOS_PROVISION_PROFILE_BASE64 }}
+          KEYCHAIN_PASSWORD: ${{ secrets.IOS_KEYCHAIN_PASSWORD || 'ci-temp-keychain' }}
+        run: |
+          KEYCHAIN_PATH="${RUNNER_TEMP}/app-signing.keychain-db"
+          CERT_PATH="${RUNNER_TEMP}/distribution.p12"
+          PROFILE_PATH="${RUNNER_TEMP}/profile.mobileprovision"
+
+          echo "$IOS_CERTIFICATE_BASE64" | base64 --decode > "$CERT_PATH"
+          echo "$IOS_PROVISION_PROFILE_BASE64" | base64 --decode > "$PROFILE_PATH"
+
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security import "$CERT_PATH" -P "$IOS_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
+          security list-keychain -d user -s "$KEYCHAIN_PATH"
+
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          cp "$PROFILE_PATH" ~/Library/MobileDevice/Provisioning\ Profiles/ci-profile.mobileprovision
+
+      - name: Archive & Export Signed iOS IPA
+        if: env.BUILD_TYPE == 'release' && secrets.IOS_CERTIFICATE_BASE64 != ''
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          IOS_BUNDLE_ID: ${{ secrets.IOS_BUNDLE_ID || 'com.ricrug.astroviaggio' }}
+          IOS_PROFILE_NAME: ${{ secrets.IOS_PROVISION_PROFILE_NAME }}
+        run: |
+          sed \
+            -e "s/__APPLE_TEAM_ID__/${APPLE_TEAM_ID}/g" \
+            -e "s/__IOS_BUNDLE_ID__/${IOS_BUNDLE_ID}/g" \
+            -e "s/__IOS_PROFILE_NAME__/${IOS_PROFILE_NAME}/g" \
+            ios-export-options.plist.template > "${RUNNER_TEMP}/ExportOptions.plist"
+
+          xcodebuild \
+            ${{ steps.xcode.outputs.flag }} "${{ steps.xcode.outputs.path }}" \
+            -scheme "$IOS_SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath ios/build/App.xcarchive \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
+            CODE_SIGN_STYLE=Manual \
+            archive
+
+          xcodebuild -exportArchive \
+            -archivePath ios/build/App.xcarchive \
+            -exportPath ios/build/ipa \
+            -exportOptionsPlist "${RUNNER_TEMP}/ExportOptions.plist"
+
+      - name: Build Unsigned iOS Archive (Fallback without Apple credentials)
+        if: env.BUILD_TYPE == 'release' && secrets.IOS_CERTIFICATE_BASE64 == ''
+        run: |
+          xcodebuild \
+            ${{ steps.xcode.outputs.flag }} "${{ steps.xcode.outputs.path }}" \
+            -scheme "$IOS_SCHEME" \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath ios/build/App.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            archive
+
+      - name: Upload iOS Release Artifact
+        if: env.BUILD_TYPE == 'release'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-release-artifacts
+          path: |
+            ios/build/ipa/*.ipa
+            ios/build/App.xcarchive
+          retention-days: 30
+
+      - name: Cleanup ephemeral keychain & certificates
+        if: always()
+        run: |
+          security delete-keychain "${RUNNER_TEMP}/app-signing.keychain-db" 2>/dev/null || true
+          rm -f "${RUNNER_TEMP}/distribution.p12" "${RUNNER_TEMP}/profile.mobileprovision" "${RUNNER_TEMP}/ExportOptions.plist"

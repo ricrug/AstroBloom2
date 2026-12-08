@@ -1,0 +1,22 @@
+node_modules/
+build/
+dist/
+dev-dist/
+release/
+coverage/
+.aistudio/
+.DS_Store
+*.log
+.env*
+!.env.example
+
+# Native mobile build outputs (Capacitor)
+android/app/build/
+android/.gradle/
+android/local.properties
+ios/build/
+ios/DerivedData/
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
