@@ -129,6 +129,80 @@ export function orbitPointAtAngle(
   return vec3(worldX, yTilted, worldZ);
 }
 
+export function realOrbitSpeedDegPerSec(body: CelestialBody): number {
+  if (body.id === 'sun' || body.orbitDistanceScene <= 0) return 0;
+  return 360 / (Math.max(body.yearLengthEarthYears, 0.01) * 365.25 * 86400);
+}
+
+export function createInitialOrbitAngles(
+  bodies: CelestialBody[],
+  initialSimTimeSec: number
+): Record<string, number> {
+  const angles: Record<string, number> = {};
+  for (const body of bodies) {
+    const el = elementsFor(body.id);
+    angles[body.id] = el.initialMeanAnomalyDeg + initialSimTimeSec * body.orbitSpeedDegPerSec;
+  }
+  return angles;
+}
+
+export function advanceOrbitAngles(
+  angles: Record<string, number>,
+  bodies: CelestialBody[],
+  dtSec: number,
+  mode: 'real' | 'sim',
+  simMultiplier = 1.0
+): void {
+  for (const body of bodies) {
+    if (body.id === 'sun' || body.orbitDistanceScene <= 0) continue;
+    const degPerSec =
+      mode === 'real'
+        ? realOrbitSpeedDegPerSec(body)
+        : body.orbitSpeedDegPerSec * simMultiplier;
+    const prev = angles[body.id] ?? elementsFor(body.id).initialMeanAnomalyDeg;
+    angles[body.id] = (prev + dtSec * degPerSec) % 360;
+  }
+}
+
+export function bodyWorldPositionAtAngles(
+  body: CelestialBody,
+  angles: Record<string, number>,
+  inclinationVisualBoost = 1.45
+): OrbitVec3 {
+  if (body.id === 'sun' || body.orbitDistanceScene <= 0) return vec3(0, 0, 0);
+  const anomalyDeg = angles[body.id] ?? elementsFor(body.id).initialMeanAnomalyDeg;
+  const localOffset = orbitPointAtAngle(body, anomalyDeg, inclinationVisualBoost);
+
+  if (body.id === 'moon') {
+    const earth = getPlanetById('earth');
+    return vec3Add(
+      bodyWorldPositionAtAngles(earth, angles, inclinationVisualBoost),
+      localOffset
+    );
+  }
+  return localOffset;
+}
+
+export function sampleOrbitLoopAtAngles(
+  body: CelestialBody,
+  angles: Record<string, number>,
+  segments = 64,
+  inclinationVisualBoost = 1.45
+): OrbitVec3[] {
+  if (body.orbitDistanceScene <= 0) return [];
+  const center =
+    body.id === 'moon'
+      ? bodyWorldPositionAtAngles(getPlanetById('earth'), angles, inclinationVisualBoost)
+      : vec3(0, 0, 0);
+
+  const pts: OrbitVec3[] = [];
+  for (let i = 0; i <= segments; i++) {
+    const deg = (i / segments) * 360;
+    pts.push(vec3Add(center, orbitPointAtAngle(body, deg, inclinationVisualBoost)));
+  }
+  return pts;
+}
+
 export function bodyWorldPosition(
   body: CelestialBody,
   simTimeSec: number,
@@ -139,7 +213,7 @@ export function bodyWorldPosition(
   if (body.id === 'sun' || body.orbitDistanceScene <= 0) return vec3(0, 0, 0);
   const el = elementsFor(body.id);
   const speed = useRealisticSpeed
-    ? (360 / (Math.max(body.yearLengthEarthYears, 0.01) * 365.25 * 86400)) * timeScaleMultiplier
+    ? realOrbitSpeedDegPerSec(body) * timeScaleMultiplier
     : body.orbitSpeedDegPerSec;
   const anomalyDeg = el.initialMeanAnomalyDeg + simTimeSec * speed;
   const localOffset = orbitPointAtAngle(body, anomalyDeg, inclinationVisualBoost);

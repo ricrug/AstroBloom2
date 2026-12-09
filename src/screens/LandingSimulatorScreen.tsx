@@ -87,6 +87,8 @@ export const LandingSimulatorScreen: React.FC<LandingSimulatorScreenProps> = ({
     throttleLever: 0, // 0..1 analog lever
     keyThrust: false,
     clocheX: 0, // -1..1
+    clochePointerId: null as number | null,
+    leverPointerId: null as number | null,
     rcsLeft: false,
     rcsRight: false,
     keyLeft: false,
@@ -107,6 +109,8 @@ export const LandingSimulatorScreen: React.FC<LandingSimulatorScreenProps> = ({
       throttleLever: 0,
       keyThrust: false,
       clocheX: 0,
+      clochePointerId: null,
+      leverPointerId: null,
       rcsLeft: false,
       rcsRight: false,
       keyLeft: false,
@@ -706,6 +710,7 @@ export const LandingSimulatorScreen: React.FC<LandingSimulatorScreenProps> = ({
 
   const resetCloche = () => {
     simRef.current.clocheX = 0;
+    simRef.current.clochePointerId = null;
     setClocheKnob({ x: 0, y: 0 });
   };
 
@@ -722,6 +727,7 @@ export const LandingSimulatorScreen: React.FC<LandingSimulatorScreenProps> = ({
 
   const resetLever = () => {
     simRef.current.throttleLever = 0;
+    simRef.current.leverPointerId = null;
     setLeverPct(0);
   };
 
@@ -741,7 +747,7 @@ export const LandingSimulatorScreen: React.FC<LandingSimulatorScreenProps> = ({
   return (
     <div className="flex h-[100dvh] w-screen flex-col overflow-hidden bg-[#070B19] text-[#F6F8FF] pt-safe pb-safe select-none">
       {/* Top Aerospace Header + 3 Telemetry Readout Cards */}
-      <header className="z-20 border-b border-[#394D8F]/70 bg-[#0B1228] px-3 py-2 sm:px-4">
+      <header className="z-20 border-b border-[#394D8F]/70 bg-[#0B1228] px-3 py-1.5 px-safe sm:px-4 sm:py-2 [@media(max-height:500px)]:py-1">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
@@ -894,10 +900,10 @@ export const LandingSimulatorScreen: React.FC<LandingSimulatorScreenProps> = ({
       </div>
 
       {/* Bottom Aerospace Descent Console (CONSOLE DISCESA) */}
-      <footer className="z-20 border-t-2 border-[#394D8F] bg-[#0B1228] px-3 py-2.5 sm:px-5">
-        <div className="mx-auto grid max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-5">
+      <footer className="z-20 border-t-2 border-[#394D8F] bg-[#0B1228] px-3 py-2 px-safe sm:px-5 sm:py-2.5 [@media(max-height:500px)]:py-1.5">
+        <div className="mx-auto grid max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-5">
           {/* LEFT: CLOCHE | D-PAD Attitude Control */}
-          <div className="flex flex-col items-center gap-1.5">
+          <div className="flex flex-col items-center gap-1">
             <div className="inline-flex rounded-lg border border-[#394D8F] bg-[#121C3E] p-0.5 font-mono text-[10px] font-bold">
               <button
                 type="button"
@@ -927,23 +933,34 @@ export const LandingSimulatorScreen: React.FC<LandingSimulatorScreenProps> = ({
               <div
                 ref={clocheRef}
                 onPointerDown={(e) => {
+                  simRef.current.clochePointerId = e.pointerId;
                   e.currentTarget.setPointerCapture(e.pointerId);
                   updateCloche(e.clientX, e.clientY);
                 }}
                 onPointerMove={(e) => {
-                  if (e.buttons > 0 || e.pressure > 0) updateCloche(e.clientX, e.clientY);
+                  if (simRef.current.clochePointerId === e.pointerId) {
+                    updateCloche(e.clientX, e.clientY);
+                  }
                 }}
-                onPointerUp={resetCloche}
+                onPointerUp={(e) => {
+                  if (simRef.current.clochePointerId === e.pointerId) {
+                    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                      e.currentTarget.releasePointerCapture(e.pointerId);
+                    }
+                    resetCloche();
+                  }
+                }}
                 onPointerCancel={resetCloche}
-                className="relative flex h-24 w-24 touch-none items-center justify-center rounded-full border-2 border-[#394D8F] bg-[#070B19] shadow-inner sm:h-28 sm:w-28"
+                onLostPointerCapture={resetCloche}
+                className="relative flex h-22 w-22 touch-none items-center justify-center rounded-full border-2 border-[#394D8F] bg-[#070B19] shadow-inner sm:h-28 sm:w-28 [@media(max-height:500px)]:h-20 [@media(max-height:500px)]:w-20"
               >
-                <div className="pointer-events-none h-12 w-12 rounded-full border border-dashed border-[#00E5FF]/35" />
+                <div className="pointer-events-none h-11 w-11 rounded-full border border-dashed border-[#00E5FF]/35" />
                 <div className="pointer-events-none absolute inset-x-3 top-1/2 h-px bg-[#394D8F]/50" />
                 <div
                   style={{
                     transform: `translate(${clocheKnob.x}px, ${clocheKnob.y}px)`,
                   }}
-                  className="pointer-events-none flex h-11 w-11 items-center justify-center rounded-full border-2 border-[#00E5FF] bg-[#17224A] shadow-[0_0_16px_rgba(0,229,255,0.45)]"
+                  className="pointer-events-none flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#00E5FF] bg-[#17224A] shadow-[0_0_16px_rgba(0,229,255,0.45)] sm:h-11 sm:w-11"
                 >
                   <div className="h-3 w-3 rounded-full bg-[#00E5FF]" />
                 </div>
@@ -1060,16 +1077,27 @@ export const LandingSimulatorScreen: React.FC<LandingSimulatorScreenProps> = ({
               <div
                 ref={leverRef}
                 onPointerDown={(e) => {
+                  simRef.current.leverPointerId = e.pointerId;
                   e.currentTarget.setPointerCapture(e.pointerId);
                   updateLever(e.clientY);
                   void triggerHaptic('light');
                 }}
                 onPointerMove={(e) => {
-                  if (e.buttons > 0 || e.pressure > 0) updateLever(e.clientY);
+                  if (simRef.current.leverPointerId === e.pointerId) {
+                    updateLever(e.clientY);
+                  }
                 }}
-                onPointerUp={resetLever}
+                onPointerUp={(e) => {
+                  if (simRef.current.leverPointerId === e.pointerId) {
+                    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                      e.currentTarget.releasePointerCapture(e.pointerId);
+                    }
+                    resetLever();
+                  }
+                }}
                 onPointerCancel={resetLever}
-                className="relative flex h-24 w-16 touch-none flex-col items-center justify-end overflow-hidden rounded-2xl border-2 border-[#394D8F] bg-[#070B19] p-1 sm:h-28 sm:w-20"
+                onLostPointerCapture={resetLever}
+                className="relative flex h-22 w-16 touch-none flex-col items-center justify-end overflow-hidden rounded-2xl border-2 border-[#394D8F] bg-[#070B19] p-1 sm:h-28 sm:w-20 [@media(max-height:500px)]:h-20"
               >
                 {/* Live thrust fill bar */}
                 <div

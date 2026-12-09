@@ -16,9 +16,11 @@ import {
 import { ChibiAvatar } from '../components/ChibiAvatar';
 import {
   OrbitVec3,
-  bodyWorldPosition,
+  advanceOrbitAngles,
+  bodyWorldPositionAtAngles,
+  createInitialOrbitAngles,
   rotateAroundAxis,
-  sampleOrbitLoop,
+  sampleOrbitLoopAtAngles,
   vec3,
   vec3Add,
   vec3Cross,
@@ -52,7 +54,7 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
   const [controlMode, setControlMode] = useState<'cloche' | 'dpad'>('cloche');
   const [pitchArcade, setPitchArcade] = useState(true);
   const [fineSens, setFineSens] = useState(true);
-  const [orbitsPlaying, setOrbitsPlaying] = useState(true);
+  const [orbitMode, setOrbitMode] = useState<'sim' | 'real' | 'paused'>('sim');
   const [warpActive, setWarpActive] = useState(false);
   const [autopilotActive, setAutopilotActive] = useState(false);
   const [throttleUI, setThrottleUI] = useState(0.25); // gentle forward cruise on entry
@@ -78,12 +80,13 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
   });
 
   // Start in open interplanetary space near Earth's orbit (152) looking toward Sun & Jupiter
-  const initialEarth = bodyWorldPosition(getPlanetById('earth'), 26);
+  const initialAngles = createInitialOrbitAngles(CELESTIAL_BODIES, 26);
+  const initialEarth = bodyWorldPositionAtAngles(getPlanetById('earth'), initialAngles);
   const initialPos = vec3(initialEarth.x + 58, 26, initialEarth.z + 72);
   const initialForward = vec3Norm(vec3Sub(vec3(0, 0, 0), initialPos));
 
   const shipRef = useRef({
-    simTime: 26,
+    orbitAngles: initialAngles,
     pos: initialPos,
     forward: initialForward,
     up: vec3(0, 1, 0),
@@ -105,7 +108,7 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
   const targetIdRef = useRef(targetId);
   const pitchArcadeRef = useRef(pitchArcade);
   const fineSensRef = useRef(fineSens);
-  const orbitsPlayingRef = useRef(orbitsPlaying);
+  const orbitModeRef = useRef(orbitMode);
   const warpRef = useRef(warpActive);
   const autopilotRef = useRef(autopilotActive);
   const keysRef = useRef<Record<string, boolean>>({});
@@ -113,7 +116,7 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
   targetIdRef.current = targetId;
   pitchArcadeRef.current = pitchArcade;
   fineSensRef.current = fineSens;
-  orbitsPlayingRef.current = orbitsPlaying;
+  orbitModeRef.current = orbitMode;
   warpRef.current = warpActive;
   autopilotRef.current = autopilotActive;
 
@@ -150,7 +153,7 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
     void triggerHaptic('light');
     setTargetId(planetId);
     const body = getPlanetById(planetId);
-    const p = bodyWorldPosition(body, shipRef.current.simTime);
+    const p = bodyWorldPositionAtAngles(body, shipRef.current.orbitAngles);
     const toPlanet = vec3Norm(vec3Sub(p, shipRef.current.pos));
     shipRef.current.forward = toPlanet;
     const worldUp = vec3(0, 1, 0);
@@ -217,8 +220,10 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
       lastTime = now;
       const st = shipRef.current;
 
-      if (orbitsPlayingRef.current) {
-        st.simTime += dt * 0.28;
+      if (orbitModeRef.current === 'sim') {
+        advanceOrbitAngles(st.orbitAngles, CELESTIAL_BODIES, dt, 'sim', 0.28);
+      } else if (orbitModeRef.current === 'real') {
+        advanceOrbitAngles(st.orbitAngles, CELESTIAL_BODIES, dt, 'real', 1);
       }
 
       const k = keysRef.current;
@@ -266,7 +271,7 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
       // Autopilot smooth heading alignment & orbital arrival braking
       if (autopilotRef.current) {
         const targetBody = getPlanetById(targetIdRef.current);
-        const wp = bodyWorldPosition(targetBody, st.simTime);
+        const wp = bodyWorldPositionAtAngles(targetBody, st.orbitAngles);
         const toTarget = vec3Sub(wp, st.pos);
         const dist = vec3Len(toTarget);
         const stopDist = targetBody.sceneVisualRadius * 2.5 + 16;
@@ -313,7 +318,7 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
         st.pos = vec3Scale(vec3Norm(st.pos), 760);
       }
       for (const body of CELESTIAL_BODIES) {
-        const wp = bodyWorldPosition(body, st.simTime);
+        const wp = bodyWorldPositionAtAngles(body, st.orbitAngles);
         const minSafe = body.sceneVisualRadius * 1.45 + 6;
         const delta = vec3Sub(st.pos, wp);
         const d = vec3Len(delta);
@@ -353,7 +358,7 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
       let approachSurfaceDist = Infinity;
 
       for (const b of CELESTIAL_BODIES) {
-        const wp = bodyWorldPosition(b, st.simTime);
+        const wp = bodyWorldPositionAtAngles(b, st.orbitAngles);
         const toPlanet = vec3Sub(wp, st.pos);
         const centerDist = vec3Len(toPlanet);
         const surfaceDist = Math.max(0, centerDist - b.sceneVisualRadius);
@@ -396,7 +401,7 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
 
         const speedKms = Math.round(vec3Len(st.vel) * 380);
         const targetBody = getPlanetById(targetIdRef.current);
-        const targetDist = vec3Len(vec3Sub(bodyWorldPosition(targetBody, st.simTime), st.pos));
+        const targetDist = vec3Len(vec3Sub(bodyWorldPositionAtAngles(targetBody, st.orbitAngles), st.pos));
         const canLandTarget =
           targetBody.id !== 'sun' &&
           targetBody.id !== 'earth' &&
@@ -516,7 +521,7 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
           // 2. Subtle 3D Keplerian Orbit Arcs
           for (const body of CELESTIAL_BODIES) {
             if (body.orbitDistanceScene <= 0) continue;
-            const loop = sampleOrbitLoop(body, st.simTime, 64);
+            const loop = sampleOrbitLoopAtAngles(body, st.orbitAngles, 64);
             ctx.beginPath();
             let started = false;
             for (const pt of loop) {
@@ -562,7 +567,7 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
           // 4. 3D Planets with directional Sun illumination & rings
           const sunPos = vec3(0, 0, 0);
           const projectedBodies = CELESTIAL_BODIES.map((body) => {
-            const wp = bodyWorldPosition(body, st.simTime);
+            const wp = bodyWorldPositionAtAngles(body, st.orbitAngles);
             const c = toCam(wp);
             return { body, wp, c };
           })
@@ -960,7 +965,7 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
       />
 
       {/* Top Overlay Bar */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col gap-2 p-3 pt-safe">
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col gap-2 p-2.5 pt-safe px-safe sm:p-3">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <div className="pointer-events-auto flex flex-wrap items-center gap-2">
             <button
@@ -1010,11 +1015,30 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
             </button>
             <button
               type="button"
-              onClick={() => setOrbitsPlaying((v) => !v)}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-2xl border border-[#2CEAA3]/70 bg-[#070B19]/82 px-3 py-1.5 text-xs font-bold text-[#2CEAA3]"
+              onClick={() =>
+                setOrbitMode((m) => (m === 'sim' ? 'real' : m === 'real' ? 'paused' : 'sim'))
+              }
+              title="Cambia velocità orbite: Simulata, Reale 1× o Pausa"
+              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-2xl border px-3 py-1.5 text-xs font-bold transition-colors ${
+                orbitMode === 'real'
+                  ? 'border-[#2CEAA3] bg-[#2CEAA3] text-[#070B19]'
+                  : orbitMode === 'paused'
+                    ? 'border-[#394D8F] bg-[#070B19]/82 text-[#B7C3E8]'
+                    : 'border-[#FFB703]/70 bg-[#070B19]/82 text-[#FFB703]'
+              }`}
             >
-              {orbitsPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-              <span className="hidden sm:inline">Orbite: {orbitsPlaying ? '1×' : 'Pausa'}</span>
+              {orbitMode === 'paused' ? (
+                <Play className="h-3.5 w-3.5" />
+              ) : (
+                <Pause className="h-3.5 w-3.5" />
+              )}
+              <span>
+                {orbitMode === 'real'
+                  ? '1× Reale'
+                  : orbitMode === 'paused'
+                    ? 'Pausa'
+                    : 'Orbite: Sim'}
+              </span>
             </button>
             <button
               type="button"
@@ -1129,7 +1153,7 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
       </div>
 
       {/* Bottom-Left Floating Cloche / D-Pad Control Console */}
-      <div className="absolute bottom-3 left-3 z-20 w-40 rounded-2xl border border-[#00E5FF]/70 bg-[#070B19]/84 p-2.5">
+      <div className="absolute bottom-[calc(0.75rem+var(--safe-bottom))] left-[calc(0.75rem+var(--safe-left))] z-20 w-[144px] rounded-2xl border border-[#00E5FF]/70 bg-[#070B19]/84 p-2 sm:w-40 sm:p-2.5">
         <div className="grid grid-cols-2 gap-1">
           <button
             type="button"
@@ -1257,9 +1281,9 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
         </div>
       </div>
 
-      {/* Bottom-Center Floating Planet Selector Strip (Desktop) */}
+      {/* Bottom-Center Floating Planet Selector Strip (Desktop / Wide Landscape) */}
       <div
-        className={`absolute bottom-3 left-44 right-48 z-20 hidden rounded-2xl border bg-[#070B19]/84 px-3 py-2 transition-colors lg:block ${
+        className={`absolute bottom-[calc(0.75rem+var(--safe-bottom))] left-44 right-48 z-20 hidden rounded-2xl border bg-[#070B19]/84 px-3 py-2 transition-colors lg:block ${
           telemetry.approachingId ? 'border-[#2CEAA3]/80' : 'border-[#00E5FF]/60'
         }`}
       >
@@ -1329,7 +1353,7 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
       </div>
 
       {/* Bottom-Right Floating Engine / Throttle / STOP / WARP Console */}
-      <div className="absolute bottom-3 right-3 z-20 w-44 rounded-2xl border border-[#FFB703]/75 bg-[#070B19]/86 p-2.5">
+      <div className="absolute bottom-[calc(0.75rem+var(--safe-bottom))] right-[calc(0.75rem+var(--safe-right))] z-20 w-[158px] rounded-2xl border border-[#FFB703]/75 bg-[#070B19]/86 p-2 sm:w-44 sm:p-2.5">
         <div className="flex items-center gap-1">
           <button
             type="button"

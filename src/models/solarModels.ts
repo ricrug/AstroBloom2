@@ -24,12 +24,62 @@ export enum HairStyle {
   CORTO = 'CORTO',
   RICCIO = 'RICCIO',
   LUNGO = 'LUNGO',
+  CODINI = 'CODINI',
+  CRESTA = 'CRESTA',
 }
 
 export const HAIR_STYLE_LABELS: Record<HairStyle, string> = {
   [HairStyle.CORTO]: 'Corto',
   [HairStyle.RICCIO]: 'Riccio',
   [HairStyle.LUNGO]: 'Lungo',
+  [HairStyle.CODINI]: 'Codini',
+  [HairStyle.CRESTA]: 'Cresta',
+};
+
+export enum GlassesStyle {
+  NONE = 'NONE',
+  ROUND = 'ROUND',
+  SQUARE = 'SQUARE',
+  VISOR = 'VISOR',
+  STAR = 'STAR',
+}
+
+export const GLASSES_STYLE_LABELS: Record<GlassesStyle, string> = {
+  [GlassesStyle.NONE]: 'Nessuno',
+  [GlassesStyle.ROUND]: 'Tondi',
+  [GlassesStyle.SQUARE]: 'Rettang.',
+  [GlassesStyle.VISOR]: 'Visiera',
+  [GlassesStyle.STAR]: 'Stelle',
+};
+
+export enum HeadAccessory {
+  NONE = 'NONE',
+  ANTENNA = 'ANTENNA',
+  HEADSET = 'HEADSET',
+  STAR_CLIP = 'STAR_CLIP',
+  CROWN = 'CROWN',
+}
+
+export const HEAD_ACCESSORY_LABELS: Record<HeadAccessory, string> = {
+  [HeadAccessory.NONE]: 'Nessuno',
+  [HeadAccessory.ANTENNA]: 'Antenna',
+  [HeadAccessory.HEADSET]: 'Cuffie',
+  [HeadAccessory.STAR_CLIP]: 'Stella',
+  [HeadAccessory.CROWN]: 'Corona',
+};
+
+export enum SuitPatch {
+  RADAR = 'RADAR',
+  STAR = 'STAR',
+  PLANET = 'PLANET',
+  ROCKET = 'ROCKET',
+}
+
+export const SUIT_PATCH_LABELS: Record<SuitPatch, string> = {
+  [SuitPatch.RADAR]: 'Pannello',
+  [SuitPatch.STAR]: 'Stella',
+  [SuitPatch.PLANET]: 'Pianeta',
+  [SuitPatch.ROCKET]: 'Razzo',
 };
 
 export interface ChibiProfile {
@@ -38,16 +88,26 @@ export interface ChibiProfile {
   hairColorIndex: number;
   skinToneIndex: number;
   suitColorIndex: number;
+  eyeColorIndex: number;
   hasGlasses: boolean;
+  glassesStyle: GlassesStyle;
+  accessory: HeadAccessory;
+  suitPatch: SuitPatch;
+  hasFreckles: boolean;
 }
 
 export const DEFAULT_CHIBI_PROFILE: ChibiProfile = {
   name: 'SpaceBloom',
-  hairStyle: HairStyle.CORTO,
-  hairColorIndex: 0,
-  skinToneIndex: 0,
-  suitColorIndex: 0,
-  hasGlasses: false,
+  hairStyle: HairStyle.RICCIO,
+  hairColorIndex: 0, // Rosso rame
+  skinToneIndex: 0, // Incarnato chiaro
+  suitColorIndex: 0, // Tuta celeste
+  eyeColorIndex: 0, // Verde smeraldo
+  hasGlasses: true,
+  glassesStyle: GlassesStyle.ROUND,
+  accessory: HeadAccessory.NONE,
+  suitPatch: SuitPatch.RADAR,
+  hasFreckles: false,
 };
 
 export interface ComicPanel {

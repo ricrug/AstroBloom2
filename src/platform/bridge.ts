@@ -238,6 +238,47 @@ export function subscribeFullscreenChange(
   };
 }
 
+export async function lockLandscapeOrientation(): Promise<boolean> {
+  if (typeof window === 'undefined' || !window.screen?.orientation) {
+    return false;
+  }
+  const orientation = window.screen.orientation as unknown as {
+    lock?: (mode: 'landscape' | 'landscape-primary') => Promise<void>;
+  };
+  if (typeof orientation.lock !== 'function') {
+    return false;
+  }
+  try {
+    await orientation.lock('landscape');
+    return true;
+  } catch {
+    try {
+      await orientation.lock('landscape-primary');
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}
+
+export function unlockScreenOrientation(): void {
+  if (typeof window === 'undefined' || !window.screen?.orientation) {
+    return;
+  }
+  try {
+    if (typeof window.screen.orientation.unlock === 'function') {
+      window.screen.orientation.unlock();
+    }
+  } catch {
+    // Ignora se lo sblocco orientamento non è supportato dal browser
+  }
+}
+
+export async function enterImmersiveLandscape(): Promise<void> {
+  await enterFullscreen();
+  await lockLandscapeOrientation();
+}
+
 export function subscribeNetworkStatus(
   onChange: (connected: boolean, connectionType: string) => void,
 ): () => void {

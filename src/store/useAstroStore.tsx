@@ -1,16 +1,29 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { CELESTIAL_BODIES, QUIZ_QUESTIONS, getPlanetById } from '../data/solarSystemData';
+import {
+  CELESTIAL_BODIES,
+  EYE_COLORS,
+  HAIR_COLORS,
+  QUIZ_QUESTIONS,
+  SKIN_TONES,
+  SUIT_COLORS,
+  getPlanetById,
+} from '../data/solarSystemData';
 import {
   ChibiProfile,
   DEFAULT_CHIBI_PROFILE,
+  GlassesStyle,
   HairStyle,
+  HeadAccessory,
   QuizMode,
   QuizUiState,
+  SuitPatch,
 } from '../models/solarModels';
 
 const STORAGE_KEY = 'astro_explorer_prefs_v1';
+const PROFILE_SCHEMA_VERSION = 2;
 
 interface PersistedExplorerData {
+  profileSchemaVersion: number;
   chibiProfile: ChibiProfile;
   exploredPlanetIds: string[];
   bestQuizScore: number;
@@ -22,6 +35,7 @@ interface PersistedExplorerData {
 }
 
 const DEFAULT_PERSISTED: PersistedExplorerData = {
+  profileSchemaVersion: PROFILE_SCHEMA_VERSION,
   chibiProfile: DEFAULT_CHIBI_PROFILE,
   exploredPlanetIds: [],
   bestQuizScore: 0,
@@ -32,28 +46,105 @@ const DEFAULT_PERSISTED: PersistedExplorerData = {
   collectedSampleIds: [],
 };
 
+const VALID_HAIR_STYLES = new Set<string>(Object.values(HairStyle));
+const VALID_GLASSES_STYLES = new Set<string>(Object.values(GlassesStyle));
+const VALID_ACCESSORIES = new Set<string>(Object.values(HeadAccessory));
+const VALID_SUIT_PATCHES = new Set<string>(Object.values(SuitPatch));
+
+function clampIndex(value: unknown, maxLen: number, fallback: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  return Math.max(0, Math.min(maxLen - 1, Math.floor(value)));
+}
+
 function loadPersistedData(): PersistedExplorerData {
   if (typeof window === 'undefined') return DEFAULT_PERSISTED;
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return DEFAULT_PERSISTED;
     const parsed = JSON.parse(raw) as Partial<PersistedExplorerData>;
-    const rawHair = String(parsed.chibiProfile?.hairStyle ?? '');
-    const validHair: HairStyle =
-      rawHair === HairStyle.RICCIO
-        ? HairStyle.RICCIO
-        : rawHair === HairStyle.LUNGO || rawHair === 'CODINI'
-          ? HairStyle.LUNGO
-          : HairStyle.CORTO;
+    const rawProfile = parsed.chibiProfile as Partial<ChibiProfile> | undefined;
+    const schemaVersion = typeof parsed.profileSchemaVersion === 'number' ? parsed.profileSchemaVersion : 1;
+
+    let chibiProfile: ChibiProfile = DEFAULT_CHIBI_PROFILE;
+
+    if (rawProfile) {
+      const isUntouchedV1Default =
+        schemaVersion < 2 &&
+        (rawProfile.name?.trim() || 'SpaceBloom') === 'SpaceBloom' &&
+        (rawProfile.hairStyle === HairStyle.CORTO || !rawProfile.hairStyle) &&
+        (rawProfile.hairColorIndex ?? 0) === 0 &&
+        (rawProfile.skinToneIndex ?? 0) === 0 &&
+        (rawProfile.suitColorIndex ?? 0) === 0 &&
+        !rawProfile.hasGlasses;
+
+      if (!isUntouchedV1Default) {
+        const rawHair = String(rawProfile.hairStyle ?? '');
+        const validHair: HairStyle = VALID_HAIR_STYLES.has(rawHair)
+          ? (rawHair as HairStyle)
+          : DEFAULT_CHIBI_PROFILE.hairStyle;
+
+        // Map v1 palette indices cleanly if upgrading a customized v1 profile
+        const v1HairMap = [1, 2, 0, 4]; // Castano->1, Biondo->2, Rosso->0, Blu->4
+        const v1SkinMap = [0, 2, 4]; // Chiaro->0, Ambrato->2, Scuro->4
+        const v1SuitMap = [1, 0, 3, 4]; // Arancione->1, Blu/Celeste->0, Viola->3, Verde->4
+
+        const hairColorIndex =
+          schemaVersion < 2
+            ? v1HairMap[clampIndex(rawProfile.hairColorIndex, v1HairMap.length, 0)]
+            : clampIndex(rawProfile.hairColorIndex, HAIR_COLORS.length, DEFAULT_CHIBI_PROFILE.hairColorIndex);
+
+        const skinToneIndex =
+          schemaVersion < 2
+            ? v1SkinMap[clampIndex(rawProfile.skinToneIndex, v1SkinMap.length, 0)]
+            : clampIndex(rawProfile.skinToneIndex, SKIN_TONES.length, DEFAULT_CHIBI_PROFILE.skinToneIndex);
+
+        const suitColorIndex =
+          schemaVersion < 2
+            ? v1SuitMap[clampIndex(rawProfile.suitColorIndex, v1SuitMap.length, 0)]
+            : clampIndex(rawProfile.suitColorIndex, SUIT_COLORS.length, DEFAULT_CHIBI_PROFILE.suitColorIndex);
+
+        const eyeColorIndex = clampIndex(
+          rawProfile.eyeColorIndex,
+          EYE_COLORS.length,
+          DEFAULT_CHIBI_PROFILE.eyeColorIndex
+        );
+
+        const rawGlasses = String(rawProfile.glassesStyle ?? '');
+        const glassesStyle: GlassesStyle = VALID_GLASSES_STYLES.has(rawGlasses)
+          ? (rawGlasses as GlassesStyle)
+          : rawProfile.hasGlasses
+            ? GlassesStyle.ROUND
+            : GlassesStyle.NONE;
+
+        const rawAcc = String(rawProfile.accessory ?? '');
+        const accessory: HeadAccessory = VALID_ACCESSORIES.has(rawAcc)
+          ? (rawAcc as HeadAccessory)
+          : DEFAULT_CHIBI_PROFILE.accessory;
+
+        const rawPatch = String(rawProfile.suitPatch ?? '');
+        const suitPatch: SuitPatch = VALID_SUIT_PATCHES.has(rawPatch)
+          ? (rawPatch as SuitPatch)
+          : DEFAULT_CHIBI_PROFILE.suitPatch;
+
+        chibiProfile = {
+          name: rawProfile.name?.trim() || 'SpaceBloom',
+          hairStyle: validHair,
+          hairColorIndex,
+          skinToneIndex,
+          suitColorIndex,
+          eyeColorIndex,
+          hasGlasses: glassesStyle !== GlassesStyle.NONE,
+          glassesStyle,
+          accessory,
+          suitPatch,
+          hasFreckles: Boolean(rawProfile.hasFreckles),
+        };
+      }
+    }
+
     return {
-      chibiProfile: {
-        name: parsed.chibiProfile?.name?.trim() || 'SpaceBloom',
-        hairStyle: validHair,
-        hairColorIndex: Math.max(0, Math.min(3, parsed.chibiProfile?.hairColorIndex ?? 0)),
-        skinToneIndex: Math.max(0, Math.min(2, parsed.chibiProfile?.skinToneIndex ?? 0)),
-        suitColorIndex: Math.max(0, Math.min(3, parsed.chibiProfile?.suitColorIndex ?? 0)),
-        hasGlasses: Boolean(parsed.chibiProfile?.hasGlasses),
-      },
+      profileSchemaVersion: PROFILE_SCHEMA_VERSION,
+      chibiProfile,
       exploredPlanetIds: Array.isArray(parsed.exploredPlanetIds) ? parsed.exploredPlanetIds : [],
       bestQuizScore: typeof parsed.bestQuizScore === 'number' ? parsed.bestQuizScore : 0,
       quizStarUnlocked: Boolean(parsed.quizStarUnlocked),

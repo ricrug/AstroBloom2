@@ -800,7 +800,7 @@ export const AsteroidDodgeScreen: React.FC<AsteroidDodgeScreenProps> = ({
       />
 
       {/* TOP FLOATING ARCADE HUD + INTERPLANETARY ROUTE BAR */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 pt-safe">
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 pt-safe px-safe">
         <div className="mx-auto flex max-w-4xl flex-col gap-2 px-3 py-2.5 sm:px-5">
           {/* Row 1: Exit, Score Capsule, Active Buffs & 4 Hearts */}
           <div className="flex items-center justify-between gap-2">
@@ -885,8 +885,8 @@ export const AsteroidDodgeScreen: React.FC<AsteroidDodgeScreenProps> = ({
 
       {/* Ready / Game Over Modal */}
       {phase !== 'playing' && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#030612]/78 p-4">
-          <div className="w-full max-w-md rounded-3xl border-2 border-[#00E5FF]/70 bg-[#0F1733] p-6 text-center shadow-2xl">
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-[#030612]/78 p-4 pt-safe pb-safe px-safe">
+          <div className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-3xl border-2 border-[#00E5FF]/70 bg-[#0F1733] p-5 text-center shadow-2xl sm:p-6">
             <div className="mx-auto mb-2 flex items-center justify-center gap-2.5">
               <ChibiAvatar
                 profile={chibiProfile}

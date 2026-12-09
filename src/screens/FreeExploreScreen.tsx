@@ -16,8 +16,10 @@ import {
 import { ChibiAvatar } from '../components/ChibiAvatar';
 import {
   OrbitVec3,
-  bodyWorldPosition,
-  sampleOrbitLoop,
+  advanceOrbitAngles,
+  bodyWorldPositionAtAngles,
+  createInitialOrbitAngles,
+  sampleOrbitLoopAtAngles,
   vec3,
   vec3Add,
   vec3Dot,
@@ -71,24 +73,29 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const joyRef = useRef<HTMLDivElement | null>(null);
 
+  type OrbitSpeedPreset = 'real' | 'sim' | 'fast' | 'turbo';
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const [followShip, setFollowShip] = useState(false);
   const [selectedId, setSelectedId] = useState<string>('earth');
   const [paused, setPaused] = useState(false);
-  const [speedMultiplier, setSpeedMultiplier] = useState(1);
+  const [orbitPreset, setOrbitPreset] = useState<OrbitSpeedPreset>('sim');
   const [showOrbits, setShowOrbits] = useState(true);
   const [nearestPlanetId, setNearestPlanetId] = useState<string>('earth');
   const [approachingPlanetId, setApproachingPlanetId] = useState<string | null>('earth');
   const [approachingDistKmK, setApproachingDistKmK] = useState<number>(28);
   const [joyKnob, setJoyKnob] = useState({ x: 0, y: 0 });
+  const [joyActive, setJoyActive] = useState(false);
+  const [padMode, setPadMode] = useState<'cloche' | 'dpad'>('cloche');
 
   // Place ship near Earth's initial position (Earth orbitDistanceScene = 152)
-  const initialEarth = bodyWorldPosition(getPlanetById('earth'), 22);
+  const initialAngles = createInitialOrbitAngles(CELESTIAL_BODIES, 22);
+  const initialEarth = bodyWorldPositionAtAngles(getPlanetById('earth'), initialAngles);
   const initialShipPos = vec3(initialEarth.x + 28, initialEarth.y + 12, initialEarth.z + 28);
   const initialShipDir = vec3Norm(vec3Sub(initialEarth, initialShipPos));
 
   const simRef = useRef({
-    simTime: 22,
+    orbitAngles: initialAngles,
+    beltTime: 22,
     camYaw: 0.58,
     camPitch: 0.56,
     camZoom: 1.0,
@@ -101,6 +108,7 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
     approachingSurfaceDist: 28,
     joyX: 0,
     joyY: 0,
+    joyPointerId: null as number | null,
     climbDir: 0,
     dragActive: false,
     dragMoved: false,
@@ -111,14 +119,14 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
 
   const keysRef = useRef<Record<string, boolean>>({});
   const pausedRef = useRef(paused);
-  const speedRef = useRef(speedMultiplier);
+  const orbitPresetRef = useRef(orbitPreset);
   const showOrbitsRef = useRef(showOrbits);
   const selectedIdRef = useRef(selectedId);
   const focusedIdRef = useRef(focusedId);
   const followShipRef = useRef(followShip);
 
   pausedRef.current = paused;
-  speedRef.current = speedMultiplier;
+  orbitPresetRef.current = orbitPreset;
   showOrbitsRef.current = showOrbits;
   selectedIdRef.current = selectedId;
   focusedIdRef.current = focusedId;
@@ -211,7 +219,15 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
       const s = simRef.current;
 
       if (!pausedRef.current) {
-        s.simTime += dt * speedRef.current;
+        const preset = orbitPresetRef.current;
+        if (preset === 'real') {
+          advanceOrbitAngles(s.orbitAngles, CELESTIAL_BODIES, dt, 'real', 1);
+          s.beltTime += dt / 2_016_000;
+        } else {
+          const mult = preset === 'turbo' ? 5 : preset === 'fast' ? 2.5 : 1;
+          advanceOrbitAngles(s.orbitAngles, CELESTIAL_BODIES, dt, 'sim', mult);
+          s.beltTime += dt * mult;
+        }
       }
 
       // Keyboard / joystick ship steering across the full 550-unit Solar System
@@ -267,7 +283,7 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
 
       // Smoothly lerp camera focus target (focused planet, rocket, or Sun center)
       const desiredTarget = focusedIdRef.current
-        ? bodyWorldPosition(getPlanetById(focusedIdRef.current), s.simTime)
+        ? bodyWorldPositionAtAngles(getPlanetById(focusedIdRef.current), s.orbitAngles)
         : followShipRef.current
           ? s.shipPos
           : vec3(0, 0, 0);
@@ -286,7 +302,7 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
       let bestApproachDist = Infinity;
 
       for (const b of CELESTIAL_BODIES) {
-        const p = bodyWorldPosition(b, s.simTime);
+        const p = bodyWorldPositionAtAngles(b, s.orbitAngles);
         const toPlanet = vec3Sub(p, s.shipPos);
         const centerDist = vec3Len(toPlanet);
         const surfaceDist = Math.max(0, centerDist - b.sceneVisualRadius);
@@ -400,7 +416,7 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
           if (showOrbitsRef.current) {
             for (const body of CELESTIAL_BODIES) {
               if (body.orbitDistanceScene <= 0) continue;
-              const loop = sampleOrbitLoop(body, s.simTime, 84);
+              const loop = sampleOrbitLoopAtAngles(body, s.orbitAngles, 84);
               const isApproaching = body.id === s.approachingId;
               const isSelected = body.id === (focusedIdRef.current ?? selectedIdRef.current);
               ctx.beginPath();
@@ -432,7 +448,7 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
 
           // 5. Main Asteroid Belt (340 3D orbiting rocks between Mars & Jupiter)
           for (const rock of beltRocks) {
-            const ang = rock.baseAngle + s.simTime * rock.speed;
+            const ang = rock.baseAngle + s.beltTime * rock.speed;
             const p = project3D(
               vec3(Math.cos(ang) * rock.radius, rock.yOff, Math.sin(ang) * rock.radius),
               w,
@@ -450,7 +466,7 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
           const shipProj = project3D(s.shipPos, w, h);
           const projected: ProjectedPlanet[] = [];
           for (const body of CELESTIAL_BODIES) {
-            const worldPos = bodyWorldPosition(body, s.simTime);
+            const worldPos = bodyWorldPositionAtAngles(body, s.orbitAngles);
             const p = project3D(worldPos, w, h);
             if (!p) continue;
             const rPx = Math.max(
@@ -808,6 +824,8 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
   const resetJoystick = () => {
     simRef.current.joyX = 0;
     simRef.current.joyY = 0;
+    simRef.current.joyPointerId = null;
+    setJoyActive(false);
     setJoyKnob({ x: 0, y: 0 });
   };
 
@@ -816,7 +834,7 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
     setSelectedId(body.id);
     setFocusedId(body.id);
     setFollowShip(false);
-    const pos = bodyWorldPosition(body, simRef.current.simTime);
+    const pos = bodyWorldPositionAtAngles(body, simRef.current.orbitAngles);
     const offset = body.sceneVisualRadius * 1.9 + 14;
     const nextPos = vec3(pos.x + offset, pos.y + 10, pos.z + offset);
     simRef.current.shipPos = nextPos;
@@ -833,16 +851,12 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
     simRef.current.camZoom = 1.0;
   };
 
-  const cycleSpeed = () => {
-    setSpeedMultiplier((prev) => (prev === 1 ? 2.5 : prev === 2.5 ? 5 : 1));
-  };
-
   const activeBody = getPlanetById(approachingPlanetId ?? focusedId ?? nearestPlanetId ?? selectedId);
   const isApproachingActive = approachingPlanetId === activeBody.id;
   const canLand = activeBody.id !== 'sun' && activeBody.id !== 'earth';
 
   return (
-    <div className="relative h-[calc(100dvh-3.5rem-4rem)] w-full overflow-hidden bg-[#030610] select-none md:h-[calc(100dvh-3.5rem)]">
+    <div className="relative h-full w-full overflow-hidden bg-[#030610] select-none">
       {/* Edge-to-Edge 3D Solar System Orrery Canvas */}
       <canvas
         ref={canvasRef}
@@ -855,7 +869,7 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
       />
 
       {/* TOP FLOATING HUD OVERLAY */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col gap-2 p-3 sm:p-4">
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col gap-1.5 p-2.5 px-safe sm:gap-2 sm:p-4 [@media(max-height:480px)]:gap-1 [@media(max-height:480px)]:p-2">
         {/* Row 1: Scrollable Planet Focus Chips */}
         <div className="pointer-events-auto flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
           {CELESTIAL_BODIES.map((b) => {
@@ -866,7 +880,7 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
                 key={b.id}
                 type="button"
                 onClick={() => focusPlanet(b)}
-                className={`inline-flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-bold whitespace-nowrap transition-colors ${
+                className={`inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap transition-colors sm:min-h-[36px] sm:px-3 sm:py-1 sm:text-xs ${
                   isApproach
                     ? 'border-[#2CEAA3] bg-[#2CEAA3] text-[#070B19] shadow-[0_0_14px_rgba(44,234,163,0.45)]'
                     : active
@@ -875,7 +889,7 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
                 }`}
               >
                 <span
-                  className="h-2.5 w-2.5 rounded-full"
+                  className="h-2 w-2 rounded-full sm:h-2.5 sm:w-2.5"
                   style={{ backgroundColor: isApproach ? '#070B19' : b.primaryColor }}
                 />
                 <span>{b.name}</span>
@@ -885,27 +899,59 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
         </div>
 
         {/* Row 2: Controls Strip (Left) + Cockpit / Asteroid CTAs (Right) */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
+          <div className="pointer-events-auto flex flex-wrap items-center gap-1 sm:gap-1.5">
             <button
               type="button"
               onClick={() => setPaused((p) => !p)}
               aria-label={paused ? 'Riprendi orbite' : 'Metti in pausa'}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#394D8F] bg-[#070B19]/84 text-[#F6F8FF] hover:bg-[#17224A]"
+              className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#394D8F] bg-[#070B19]/84 text-[#F6F8FF] hover:bg-[#17224A] sm:h-9 sm:w-9"
             >
-              {paused ? <Play className="h-4 w-4 text-[#2CEAA3]" /> : <Pause className="h-4 w-4 text-[#FFB703]" />}
+              {paused ? <Play className="h-3.5 w-3.5 text-[#2CEAA3] sm:h-4 sm:w-4" /> : <Pause className="h-3.5 w-3.5 text-[#FFB703] sm:h-4 sm:w-4" />}
             </button>
-            <button
-              type="button"
-              onClick={cycleSpeed}
-              className="h-9 rounded-xl border border-[#394D8F] bg-[#070B19]/84 px-2.5 font-mono text-xs font-bold text-[#FFB703] hover:bg-[#17224A]"
+            <div
+              role="group"
+              aria-label="Velocità orbite"
+              className="inline-flex h-8 items-center rounded-xl border border-[#394D8F] bg-[#070B19]/88 p-0.5 font-mono text-[10px] font-bold sm:h-9 sm:text-[11px]"
             >
-              {speedMultiplier}×
-            </button>
+              {(
+                [
+                  { id: 'real', short: '1×', full: '1× Reale', title: 'Velocità orbitale reale (1×)' },
+                  { id: 'sim', short: 'Sim', full: 'Sim', title: 'Velocità simulata predefinita' },
+                  { id: 'fast', short: '2.5×', full: '2.5×', title: 'Simulazione veloce (2.5×)' },
+                  { id: 'turbo', short: '5×', full: '5×', title: 'Simulazione turbo (5×)' },
+                ] as const
+              ).map((opt) => {
+                const active = orbitPreset === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    title={opt.title}
+                    onClick={() => {
+                      void triggerHaptic('light');
+                      setOrbitPreset(opt.id);
+                      if (paused) setPaused(false);
+                    }}
+                    className={`h-full rounded-lg px-1.5 transition-colors whitespace-nowrap sm:px-2 ${
+                      active
+                        ? opt.id === 'real'
+                          ? 'bg-[#2CEAA3] text-[#070B19]'
+                          : 'bg-[#FFB703] text-[#121629]'
+                        : 'text-[#B7C3E8] hover:text-white'
+                    }`}
+                  >
+                    <span className="sm:hidden">{opt.short}</span>
+                    <span className="hidden sm:inline">{opt.full}</span>
+                  </button>
+                );
+              })}
+            </div>
             <button
               type="button"
               onClick={() => setShowOrbits((v) => !v)}
-              className={`inline-flex h-9 items-center gap-1 rounded-xl border px-2.5 text-xs font-bold ${
+              aria-label="Mostra o nascondi orbite"
+              className={`inline-flex h-8 items-center gap-1 rounded-xl border px-2 text-[11px] font-bold sm:h-9 sm:px-2.5 sm:text-xs ${
                 showOrbits
                   ? 'border-[#00E5FF] bg-[#00E5FF]/15 text-[#00E5FF]'
                   : 'border-[#394D8F] bg-[#070B19]/84 text-[#B7C3E8]'
@@ -917,10 +963,10 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
             <button
               type="button"
               onClick={resetSystemView}
-              className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#394D8F] bg-[#070B19]/84 px-2.5 text-xs font-bold text-[#F6F8FF] hover:bg-[#17224A]"
+              className="inline-flex h-8 items-center gap-1 rounded-xl border border-[#394D8F] bg-[#070B19]/84 px-2 text-[11px] font-bold text-[#F6F8FF] hover:bg-[#17224A] sm:h-9 sm:px-2.5 sm:text-xs"
             >
               <RotateCcw className="h-3.5 w-3.5 text-[#B7C3E8]" />
-              <span>Sistema</span>
+              <span className="hidden xs:inline sm:inline">Sistema</span>
             </button>
             <button
               type="button"
@@ -928,9 +974,9 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
                 simRef.current.camZoom = Math.max(0.45, simRef.current.camZoom * 0.8);
               }}
               aria-label="Zoom indietro"
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#394D8F] bg-[#070B19]/84 text-[#F6F8FF] hover:bg-[#17224A]"
+              className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#394D8F] bg-[#070B19]/84 text-[#F6F8FF] hover:bg-[#17224A] sm:h-9 sm:w-9"
             >
-              <ZoomOut className="h-4 w-4" />
+              <ZoomOut className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </button>
             <button
               type="button"
@@ -938,23 +984,24 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
                 simRef.current.camZoom = Math.min(6.5, simRef.current.camZoom * 1.25);
               }}
               aria-label="Zoom avanti"
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#394D8F] bg-[#070B19]/84 text-[#F6F8FF] hover:bg-[#17224A]"
+              className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#394D8F] bg-[#070B19]/84 text-[#F6F8FF] hover:bg-[#17224A] sm:h-9 sm:w-9"
             >
-              <ZoomIn className="h-4 w-4" />
+              <ZoomIn className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </button>
           </div>
 
-          <div className="pointer-events-auto flex items-center gap-2">
+          <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={() => {
                 void triggerHaptic('medium');
                 onOpenFirstPersonCockpit();
               }}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#00E5FF] px-3.5 py-1.5 text-xs font-bold text-[#070B19] shadow-lg hover:bg-[#49eeff] whitespace-nowrap"
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl bg-[#00E5FF] px-2.5 py-1 text-[11px] font-bold text-[#070B19] shadow-lg hover:bg-[#49eeff] whitespace-nowrap sm:min-h-[38px] sm:px-3.5 sm:py-1.5 sm:text-xs"
             >
-              <Eye className="h-4 w-4" />
-              <span>Cabina 1ª Persona</span>
+              <Eye className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <span className="sm:hidden">Cabina</span>
+              <span className="hidden sm:inline">Cabina 1ª Persona</span>
             </button>
             <button
               type="button"
@@ -962,143 +1009,256 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
                 void triggerHaptic('medium');
                 onOpenAsteroidDodge();
               }}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-[#FF4D8D] px-3.5 py-1.5 text-xs font-bold text-white shadow-lg hover:bg-[#ff669d] whitespace-nowrap"
+              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl bg-[#FF4D8D] px-2.5 py-1 text-[11px] font-bold text-white shadow-lg hover:bg-[#ff669d] whitespace-nowrap sm:min-h-[38px] sm:px-3.5 sm:py-1.5 sm:text-xs"
             >
-              <Rocket className="h-4 w-4" />
-              <span>Scansa Asteroidi</span>
+              <Rocket className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <span className="sm:hidden">Asteroidi</span>
+              <span className="hidden sm:inline">Scansa Asteroidi</span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* BOTTOM-LEFT: SpaceBloom Cream Proximity Card (highlights approaching planet!) */}
-      <div className="pointer-events-auto absolute bottom-3 left-3 z-20 max-w-[290px] sm:bottom-4 sm:left-4 sm:max-w-[340px]">
-        <div
-          className={`rounded-3xl border-2 bg-[#FFF9E8]/96 p-3 text-[#121629] shadow-2xl transition-colors ${
-            isApproachingActive
-              ? 'border-[#2CEAA3] shadow-[0_0_24px_rgba(44,234,163,0.35)]'
-              : 'border-[#FFB703]'
-          }`}
-        >
-          <div className="flex items-start gap-2.5">
-            <ChibiAvatar
-              profile={chibiProfile}
-              expression={isApproachingActive ? ChibiExpression.AMAZED : ChibiExpression.ROCKET}
-              size={46}
-              showBadge={false}
-            />
-            <div className="min-w-0 flex-1">
-              <p
-                className={`font-mono text-[10px] font-bold uppercase tracking-wider ${
-                  isApproachingActive ? 'text-[#059669]' : 'text-[#B45309]'
-                }`}
+      {/* BOTTOM HUD ROW: Non-Overlapping Proximity Card (Left) + 3D Flight Pad (Right) */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-end justify-between gap-2 px-2.5 pb-2.5 px-safe sm:gap-4 sm:px-4 sm:pb-4 [@media(max-height:480px)]:px-2 [@media(max-height:480px)]:pb-2">
+        {/* BOTTOM-LEFT: SpaceBloom Cream Proximity Card */}
+        <div className="pointer-events-auto min-w-0 flex-1 max-w-[230px] sm:max-w-[330px]">
+          <div
+            className={`rounded-2xl border-2 bg-[#FFF9E8]/96 p-2 text-[#121629] shadow-2xl transition-colors sm:rounded-3xl sm:p-3 ${
+              isApproachingActive
+                ? 'border-[#2CEAA3] shadow-[0_0_24px_rgba(44,234,163,0.35)]'
+                : 'border-[#FFB703]'
+            }`}
+          >
+            <div className="flex items-start gap-2 sm:gap-2.5">
+              <div className="hidden shrink-0 sm:block">
+                <ChibiAvatar
+                  profile={chibiProfile}
+                  expression={isApproachingActive ? ChibiExpression.AMAZED : ChibiExpression.ROCKET}
+                  size={44}
+                  showBadge={false}
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p
+                  className={`truncate font-mono text-[9px] font-bold uppercase tracking-wider sm:text-[10px] ${
+                    isApproachingActive ? 'text-[#059669]' : 'text-[#B45309]'
+                  }`}
+                >
+                  {isApproachingActive
+                    ? `★ ${approachingDistKmK.toLocaleString('it-IT')} mila km`
+                    : `Vicino · ${activeBody.category}`}
+                </p>
+                <h2 className="truncate font-display text-sm font-bold text-[#121629] sm:text-base">
+                  {activeBody.name}
+                </h2>
+                <p className="hidden font-mono text-[11px] text-[#334155] sm:block [@media(max-height:480px)]:hidden">
+                  Inclinazione eclittica: {ORBITAL_INCLINATION_DEG[activeBody.id] ?? '1.5°'}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-2 flex items-center gap-1.5 sm:mt-2.5 sm:gap-2">
+              <button
+                type="button"
+                onClick={() => onOpenPlanetDetail(activeBody.id)}
+                className="inline-flex min-h-[34px] flex-1 items-center justify-center gap-1 rounded-xl border border-[#121629]/20 bg-[#121629] px-2 py-1 text-[11px] font-bold text-[#FFF9E8] hover:bg-[#1e2544] sm:min-h-[36px] sm:px-3 sm:text-xs"
               >
-                {isApproachingActive
-                  ? `IN AVVICINAMENTO · ${approachingDistKmK.toLocaleString('it-IT')} mila km`
-                  : `Vicino a · ${activeBody.category}`}
-              </p>
-              <h2 className="truncate font-display text-base font-bold text-[#121629]">
-                {activeBody.name}
-              </h2>
-              <p className="font-mono text-[11px] text-[#334155]">
-                Inclinazione eclittica: {ORBITAL_INCLINATION_DEG[activeBody.id] ?? '1.5°'}
-              </p>
+                <Info className="h-3.5 w-3.5 shrink-0 text-[#FFB703]" />
+                <span>Scheda</span>
+              </button>
+              {canLand && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    void triggerHaptic('medium');
+                    onOpenLandingSimulator(activeBody.id);
+                  }}
+                  className="inline-flex min-h-[34px] flex-1 items-center justify-center gap-1 rounded-xl bg-[#2CEAA3] px-2 py-1 text-[11px] font-bold text-[#121629] hover:bg-[#49f0b2] sm:min-h-[36px] sm:px-3 sm:text-xs"
+                >
+                  <PlaneLanding className="h-3.5 w-3.5 shrink-0" />
+                  <span>Atterra!</span>
+                </button>
+              )}
             </div>
           </div>
+        </div>
 
-          <div className="mt-2.5 flex items-center gap-2">
+        {/* BOTTOM-RIGHT: Floating 3D Flight Pad (CLOCHE / D-PAD) + Altitude Buttons */}
+        <div className="pointer-events-auto flex shrink-0 items-end gap-1.5 sm:gap-2">
+          <div className="flex flex-col gap-1.5">
             <button
               type="button"
-              onClick={() => onOpenPlanetDetail(activeBody.id)}
-              className="inline-flex min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#121629]/20 bg-[#121629] px-3 py-1.5 text-xs font-bold text-[#FFF9E8] hover:bg-[#1e2544]"
+              aria-label="Sali sopra l'eclittica"
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                simRef.current.climbDir = 1;
+              }}
+              onPointerUp={() => {
+                simRef.current.climbDir = 0;
+              }}
+              onPointerCancel={() => {
+                simRef.current.climbDir = 0;
+              }}
+              onLostPointerCapture={() => {
+                simRef.current.climbDir = 0;
+              }}
+              className="flex h-9 w-9 touch-none items-center justify-center rounded-xl border border-[#394D8F] bg-[#070B19]/88 text-[#00E5FF] active:bg-[#00E5FF] active:text-[#070B19] sm:h-10 sm:w-10"
             >
-              <Info className="h-3.5 w-3.5 text-[#FFB703]" />
-              <span>Scheda 3D</span>
+              <ArrowUp className="h-4 w-4" />
             </button>
-            {canLand && (
+            <button
+              type="button"
+              aria-label="Scendi sotto l'eclittica"
+              onPointerDown={(e) => {
+                e.currentTarget.setPointerCapture(e.pointerId);
+                simRef.current.climbDir = -1;
+              }}
+              onPointerUp={() => {
+                simRef.current.climbDir = 0;
+              }}
+              onPointerCancel={() => {
+                simRef.current.climbDir = 0;
+              }}
+              onLostPointerCapture={() => {
+                simRef.current.climbDir = 0;
+              }}
+              className="flex h-9 w-9 touch-none items-center justify-center rounded-xl border border-[#394D8F] bg-[#070B19]/88 text-[#00E5FF] active:bg-[#00E5FF] active:text-[#070B19] sm:h-10 sm:w-10"
+            >
+              <ArrowDown className="h-4 w-4" />
+            </button>
+          </div>
+
+          <div className="flex flex-col items-center gap-1">
+            <div className="inline-flex rounded-lg border border-[#394D8F] bg-[#070B19]/90 p-0.5 font-mono text-[9px] font-bold">
               <button
                 type="button"
                 onClick={() => {
-                  void triggerHaptic('medium');
-                  onOpenLandingSimulator(activeBody.id);
+                  resetJoystick();
+                  setPadMode('cloche');
                 }}
-                className="inline-flex min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#2CEAA3] px-3 py-1.5 text-xs font-bold text-[#121629] hover:bg-[#49f0b2]"
+                className={`rounded-md px-1.5 py-0.5 transition-colors ${
+                  padMode === 'cloche' ? 'bg-[#FFB703] text-[#070B19]' : 'text-[#B7C3E8]'
+                }`}
               >
-                <PlaneLanding className="h-3.5 w-3.5" />
-                <span>Atterra!</span>
+                PAD
               </button>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* BOTTOM-RIGHT: Floating 3D Flight Joystick + Altitude Buttons */}
-      <div className="pointer-events-auto absolute bottom-3 right-3 z-20 flex items-end gap-2 sm:bottom-4 sm:right-4">
-        <div className="flex flex-col gap-1.5">
-          <button
-            type="button"
-            aria-label="Sali sopra l'eclittica"
-            onPointerDown={() => {
-              simRef.current.climbDir = 1;
-            }}
-            onPointerUp={() => {
-              simRef.current.climbDir = 0;
-            }}
-            onPointerLeave={() => {
-              simRef.current.climbDir = 0;
-            }}
-            onPointerCancel={() => {
-              simRef.current.climbDir = 0;
-            }}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#394D8F] bg-[#070B19]/84 text-[#00E5FF] active:bg-[#00E5FF] active:text-[#070B19]"
-          >
-            <ArrowUp className="h-4 w-4" />
-          </button>
-          <button
-            type="button"
-            aria-label="Scendi sotto l'eclittica"
-            onPointerDown={() => {
-              simRef.current.climbDir = -1;
-            }}
-            onPointerUp={() => {
-              simRef.current.climbDir = 0;
-            }}
-            onPointerLeave={() => {
-              simRef.current.climbDir = 0;
-            }}
-            onPointerCancel={() => {
-              simRef.current.climbDir = 0;
-            }}
-            className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#394D8F] bg-[#070B19]/84 text-[#00E5FF] active:bg-[#00E5FF] active:text-[#070B19]"
-          >
-            <ArrowDown className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="flex flex-col items-center gap-1">
-          <span className="font-mono text-[9px] font-bold tracking-wider text-[#B7C3E8]">
-            VOLO 3D
-          </span>
-          <div
-            ref={joyRef}
-            onPointerDown={(e) => {
-              e.currentTarget.setPointerCapture(e.pointerId);
-              updateJoystick(e.clientX, e.clientY);
-            }}
-            onPointerMove={(e) => {
-              if (e.buttons > 0 || e.pressure > 0) updateJoystick(e.clientX, e.clientY);
-            }}
-            onPointerUp={resetJoystick}
-            onPointerCancel={resetJoystick}
-            className="relative flex h-24 w-24 touch-none items-center justify-center rounded-full border-2 border-[#394D8F] bg-[#070B19]/82 shadow-xl"
-          >
-            <div className="pointer-events-none h-11 w-11 rounded-full border border-dashed border-[#FFB703]/40" />
-            <div
-              style={{ transform: `translate(${joyKnob.x}px, ${joyKnob.y}px)` }}
-              className="pointer-events-none flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#FFB703] bg-[#17224A] shadow-[0_0_14px_rgba(255,183,3,0.45)]"
-            >
-              <div className="h-3 w-3 rounded-full bg-[#FFB703]" />
+              <button
+                type="button"
+                onClick={() => {
+                  resetJoystick();
+                  setPadMode('dpad');
+                }}
+                className={`rounded-md px-1.5 py-0.5 transition-colors ${
+                  padMode === 'dpad' ? 'bg-[#FFB703] text-[#070B19]' : 'text-[#B7C3E8]'
+                }`}
+              >
+                CROCE
+              </button>
             </div>
+
+            {padMode === 'cloche' ? (
+              <div
+                ref={joyRef}
+                onPointerDown={(e) => {
+                  e.stopPropagation();
+                  simRef.current.joyPointerId = e.pointerId;
+                  setJoyActive(true);
+                  e.currentTarget.setPointerCapture(e.pointerId);
+                  updateJoystick(e.clientX, e.clientY);
+                }}
+                onPointerMove={(e) => {
+                  if (simRef.current.joyPointerId === e.pointerId) {
+                    updateJoystick(e.clientX, e.clientY);
+                  }
+                }}
+                onPointerUp={(e) => {
+                  if (simRef.current.joyPointerId === e.pointerId) {
+                    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+                      e.currentTarget.releasePointerCapture(e.pointerId);
+                    }
+                    resetJoystick();
+                  }
+                }}
+                onPointerCancel={(e) => {
+                  if (simRef.current.joyPointerId === e.pointerId) {
+                    resetJoystick();
+                  }
+                }}
+                onLostPointerCapture={resetJoystick}
+                className={`relative flex h-22 w-22 touch-none items-center justify-center rounded-full border-2 bg-[#070B19]/88 shadow-xl transition-colors sm:h-24 sm:w-24 ${
+                  joyActive
+                    ? 'border-[#FFB703] shadow-[0_0_20px_rgba(255,183,3,0.45)]'
+                    : 'border-[#394D8F]'
+                }`}
+              >
+                <span className="pointer-events-none absolute top-1 text-[8px] font-bold text-[#B7C3E8]/70">▲</span>
+                <span className="pointer-events-none absolute bottom-1 text-[8px] font-bold text-[#B7C3E8]/70">▼</span>
+                <span className="pointer-events-none absolute left-1.5 text-[8px] font-bold text-[#B7C3E8]/70">◀</span>
+                <span className="pointer-events-none absolute right-1.5 text-[8px] font-bold text-[#B7C3E8]/70">▶</span>
+                <div className="pointer-events-none h-10 w-10 rounded-full border border-dashed border-[#FFB703]/45 sm:h-11 sm:w-11" />
+                <div
+                  style={{ transform: `translate(${joyKnob.x}px, ${joyKnob.y}px)` }}
+                  className="pointer-events-none absolute flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#FFB703] bg-[#17224A] shadow-[0_0_14px_rgba(255,183,3,0.45)] sm:h-10 sm:w-10"
+                >
+                  <div className="h-3 w-3 rounded-full bg-[#FFB703]" />
+                </div>
+              </div>
+            ) : (
+              <div className="grid h-22 w-22 grid-cols-3 gap-1 rounded-2xl border-2 border-[#394D8F] bg-[#070B19]/88 p-1 sm:h-24 sm:w-24">
+                <div />
+                <button
+                  type="button"
+                  aria-label="Vola avanti"
+                  onPointerDown={() => (simRef.current.joyY = -1)}
+                  onPointerUp={() => (simRef.current.joyY = 0)}
+                  onPointerLeave={() => (simRef.current.joyY = 0)}
+                  onPointerCancel={() => (simRef.current.joyY = 0)}
+                  className="flex touch-none items-center justify-center rounded-lg bg-[#17224A] text-[10px] font-bold text-[#FFB703] active:bg-[#FFB703] active:text-[#070B19]"
+                >
+                  ▲
+                </button>
+                <div />
+                <button
+                  type="button"
+                  aria-label="Vola a sinistra"
+                  onPointerDown={() => (simRef.current.joyX = -1)}
+                  onPointerUp={() => (simRef.current.joyX = 0)}
+                  onPointerLeave={() => (simRef.current.joyX = 0)}
+                  onPointerCancel={() => (simRef.current.joyX = 0)}
+                  className="flex touch-none items-center justify-center rounded-lg bg-[#17224A] text-[10px] font-bold text-[#FFB703] active:bg-[#FFB703] active:text-[#070B19]"
+                >
+                  ◀
+                </button>
+                <div className="flex items-center justify-center rounded-lg bg-[#0F1733] text-[8px] font-bold text-[#00E5FF]">
+                  3D
+                </div>
+                <button
+                  type="button"
+                  aria-label="Vola a destra"
+                  onPointerDown={() => (simRef.current.joyX = 1)}
+                  onPointerUp={() => (simRef.current.joyX = 0)}
+                  onPointerLeave={() => (simRef.current.joyX = 0)}
+                  onPointerCancel={() => (simRef.current.joyX = 0)}
+                  className="flex touch-none items-center justify-center rounded-lg bg-[#17224A] text-[10px] font-bold text-[#FFB703] active:bg-[#FFB703] active:text-[#070B19]"
+                >
+                  ▶
+                </button>
+                <div />
+                <button
+                  type="button"
+                  aria-label="Vola indietro"
+                  onPointerDown={() => (simRef.current.joyY = 1)}
+                  onPointerUp={() => (simRef.current.joyY = 0)}
+                  onPointerLeave={() => (simRef.current.joyY = 0)}
+                  onPointerCancel={() => (simRef.current.joyY = 0)}
+                  className="flex touch-none items-center justify-center rounded-lg bg-[#17224A] text-[10px] font-bold text-[#FFB703] active:bg-[#FFB703] active:text-[#070B19]"
+                >
+                  ▼
+                </button>
+                <div />
+              </div>
+            )}
           </div>
         </div>
       </div>

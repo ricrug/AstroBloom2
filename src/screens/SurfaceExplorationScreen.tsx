@@ -1216,7 +1216,7 @@ export const SurfaceExplorationScreen: React.FC<SurfaceExplorationScreenProps> =
       </div>
 
       {/* Top-Left Return + EVA Suit Telemetry */}
-      <div className="absolute left-3 top-3 z-20 flex flex-col items-start gap-2 pt-safe">
+      <div className="absolute left-[calc(0.75rem+var(--safe-left))] top-[calc(0.75rem+var(--safe-top))] z-20 flex flex-col items-start gap-2">
         <button
           type="button"
           onClick={onExitExploration}
@@ -1238,7 +1238,7 @@ export const SurfaceExplorationScreen: React.FC<SurfaceExplorationScreenProps> =
       </div>
 
       {/* Top-Right XP Scientifici + Foto Reali + Siti da Visitare Drawer Toggle */}
-      <div className="absolute right-3 top-3 z-30 flex flex-col items-end gap-2 pt-safe">
+      <div className="absolute right-[calc(0.75rem+var(--safe-right))] top-[calc(0.75rem+var(--safe-top))] z-30 flex flex-col items-end gap-2">
         <div className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-[#FFB703]/80 bg-[#070B19]/84 px-3.5 py-2 font-mono text-xs font-bold text-[#FFB703] tabular-nums">
           <Star className="h-4 w-4 fill-current" />
           <span className="hidden sm:inline">XP SCIENTIFICI:</span>
@@ -1528,7 +1528,7 @@ export const SurfaceExplorationScreen: React.FC<SurfaceExplorationScreenProps> =
           ))}
 
       {/* Bottom-Center Non-Overlapping Command & Motion Telemetry Stack */}
-      <div className="pointer-events-none absolute bottom-4 left-1/2 z-20 flex max-w-[calc(100vw-16rem)] -translate-x-1/2 flex-col items-center gap-2 pb-safe">
+      <div className="pointer-events-none absolute bottom-[calc(0.75rem+var(--safe-bottom))] left-1/2 z-20 flex max-w-[calc(100vw-13rem)] -translate-x-1/2 flex-col items-center gap-2 sm:max-w-[calc(100vw-16rem)]">
         {nearbyPrompt && (
           <button
             type="button"
@@ -1591,7 +1591,7 @@ export const SurfaceExplorationScreen: React.FC<SurfaceExplorationScreenProps> =
       </div>
 
       {/* Bottom-Left Floating CLOCHE / D-PAD Movement Controller */}
-      <div className="absolute bottom-4 left-4 z-20 flex flex-col items-center gap-2 pb-safe">
+      <div className="absolute bottom-[calc(0.75rem+var(--safe-bottom))] left-[calc(0.75rem+var(--safe-left))] z-20 flex flex-col items-center gap-1.5 sm:gap-2">
         <div className="flex gap-1.5">
           <button
             type="button"
@@ -1709,7 +1709,7 @@ export const SurfaceExplorationScreen: React.FC<SurfaceExplorationScreenProps> =
             triggerEvaJump();
           }
         }}
-        className={`absolute bottom-5 right-5 z-20 flex h-20 w-20 flex-col items-center justify-center rounded-full shadow-2xl transition-all active:scale-95 pb-safe ${
+        className={`absolute bottom-[calc(1rem+var(--safe-bottom))] right-[calc(1rem+var(--safe-right))] z-20 flex h-18 w-18 flex-col items-center justify-center rounded-full shadow-2xl transition-all active:scale-95 sm:h-20 sm:w-20 ${
           motionUI.airborne
             ? 'border-2 border-[#FFB703] bg-[#070B19]/90 text-[#FFB703]'
             : 'bg-[#FFB703] text-[#121629]'

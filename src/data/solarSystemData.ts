@@ -9,23 +9,37 @@ import {
 } from "../models/solarModels";
 
 export const HAIR_COLORS: string[] = [
-  "#3B261D", // Castano scuro
-  "#E8B84B", // Biondo dorato
-  "#C84B31", // Rosso rame
-  "#00B4D8", // Blu spaziale
+  "#D94B1F", // Rosso rame (default)
+  "#4A2C1D", // Castano scuro
+  "#F2C14E", // Biondo dorato
+  "#1E2436", // Nero notte
+  "#2563EB", // Blu cometa
+  "#EC4899", // Rosa stella
 ];
 
 export const SKIN_TONES: string[] = [
-  "#FFE0C4", // Chiaro
+  "#FFE4D2", // Chiaro (default)
+  "#F7C5A0", // Pesca
   "#DFA075", // Ambrato
-  "#8D5A3C", // Scuro
+  "#B07248", // Bronzo
+  "#7B4A2E", // Scuro
 ];
 
 export const SUIT_COLORS: string[] = [
-  "#FF6B35", // Arancione Missione
-  "#00B4D8", // Blu Cometa
-  "#9B5DE5", // Viola Nebulosa
-  "#2CEAA3", // Verde Aurora
+  "#38BDF8", // Celeste cielo (default)
+  "#FF6B35", // Arancione missione
+  "#3B82F6", // Blu spazio
+  "#9B5DE5", // Viola nebulosa
+  "#2CEAA3", // Verde aurora
+  "#FF4D8D", // Rosa galassia
+];
+
+export const EYE_COLORS: string[] = [
+  "#10B981", // Verde smeraldo (default)
+  "#0EA5E9", // Azzurro cielo
+  "#8B5A2B", // Nocciola
+  "#1E293B", // Scuro notte
+  "#A855F7", // Viola cosmo
 ];
 
   export const CELESTIAL_BODIES: CelestialBody[] =

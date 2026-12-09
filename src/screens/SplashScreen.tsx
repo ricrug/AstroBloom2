@@ -43,7 +43,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onSplashFinished }) 
   return (
     <div
       onClick={handleLaunchFullscreen}
-      className="relative flex min-h-screen w-full cursor-pointer flex-col items-center justify-between overflow-hidden bg-[#070B19] px-5 py-8 text-[#F6F8FF] pt-safe pb-safe"
+      className="relative flex min-h-[100dvh] w-full cursor-pointer flex-col items-center justify-between gap-3 overflow-hidden bg-[#070B19] px-5 py-5 text-[#F6F8FF] pt-safe pb-safe px-safe sm:py-8"
     >
       {/* Radial nebula glow & starfield */}
       <div
@@ -70,14 +70,14 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onSplashFinished }) 
       </div>
 
       {/* Top School Header */}
-      <div className="relative z-10 inline-flex items-center gap-2 rounded-2xl border border-[#00E5FF]/60 bg-[#0F1733]/90 px-4 py-2 text-sm font-bold text-[#F6F8FF]">
+      <div className="relative z-10 inline-flex items-center gap-2 rounded-2xl border border-[#00E5FF]/60 bg-[#0F1733]/90 px-3.5 py-1.5 text-xs font-bold text-[#F6F8FF] sm:px-4 sm:py-2 sm:text-sm">
         <GraduationCap className="h-4 w-4 text-[#FFB703]" aria-hidden="true" />
         <span>Scuola Re David · Bari</span>
       </div>
 
       {/* Center School Logo + Title + AstroBloom Credits */}
-      <div className="relative z-10 flex w-full max-w-md flex-col items-center gap-5 text-center">
-        <div className="w-4/5 max-w-[300px] overflow-hidden rounded-3xl border-[3px] border-[#FFB703] bg-white p-3 shadow-2xl">
+      <div className="relative z-10 flex w-full max-w-md flex-col items-center gap-3 text-center sm:gap-5">
+        <div className="w-3/4 max-w-[240px] overflow-hidden rounded-3xl border-[3px] border-[#FFB703] bg-white p-2.5 shadow-2xl sm:w-4/5 sm:max-w-[300px] sm:p-3 [@media(max-height:540px)]:max-w-[155px] [@media(max-height:540px)]:p-2">
           <img
             src={assetUrl('/assets/branding/img_school_logo.png')}
             alt="Logo della Scuola Primaria Re David di Bari"
@@ -87,30 +87,30 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onSplashFinished }) 
         </div>
 
         <div>
-          <div className="flex items-center justify-center gap-2.5">
-            <Rocket className="h-8 w-8 text-[#FFB703]" aria-hidden="true" />
-            <h1 className="font-display text-4xl font-bold tracking-tight text-[#F6F8FF]">
+          <div className="flex items-center justify-center gap-2">
+            <Rocket className="h-7 w-7 text-[#FFB703] sm:h-8 sm:w-8" aria-hidden="true" />
+            <h1 className="font-display text-3xl font-bold tracking-tight text-[#F6F8FF] sm:text-4xl">
               AstroViaggio
             </h1>
           </div>
-          <p className="mt-1.5 text-sm font-semibold text-[#00E5FF]">
+          <p className="mt-1 text-xs font-semibold text-[#00E5FF] sm:text-sm">
             Esplora il Sistema Solare · Scuola Primaria Re David (Bari)
           </p>
         </div>
 
-        <div className="flex items-center gap-3 rounded-2xl border border-[#FF4D8D]/70 bg-[#17224A]/95 px-4 py-2.5 text-left">
+        <div className="flex items-center gap-3 rounded-2xl border border-[#FF4D8D]/70 bg-[#17224A]/95 px-3.5 py-2 text-left sm:px-4 sm:py-2.5">
           <img
             src={assetUrl('/assets/branding/img_chibi_portrait.png')}
             alt="AstroBloom"
             onError={(e) => handleAssetImageError(e, '/assets/branding/img_chibi_portrait.png')}
-            className="h-10 w-10 rounded-full border-2 border-[#FFB703] object-cover"
+            className="h-9 w-9 rounded-full border-2 border-[#FFB703] object-cover sm:h-10 sm:w-10"
           />
           <div>
             <div className="flex items-center gap-1.5 text-xs font-bold text-[#FFB703]">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Credits: AstroBloom</span>
             </div>
-            <p className="text-xs text-[#B7C3E8]">
+            <p className="text-[11px] text-[#B7C3E8] sm:text-xs">
               Ideazione, guida spaziale &amp; laboratori
             </p>
           </div>
@@ -118,7 +118,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onSplashFinished }) 
       </div>
 
       {/* Launch Progress + Fullscreen Entry */}
-      <div className="relative z-10 flex w-full max-w-xs flex-col items-center gap-2.5">
+      <div className="relative z-10 flex w-full max-w-xs flex-col items-center gap-2">
         <div className="h-2 w-full overflow-hidden rounded-full bg-[#0F1733]">
           <div
             className="h-full rounded-full bg-[#2CEAA3] transition-[width] duration-75"
@@ -126,7 +126,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onSplashFinished }) 
           />
         </div>
         <div className="flex items-center gap-3 text-xs text-[#B7C3E8]">
-          <span>Accensione motori...</span>
+          <span>Tocca per avviare...</span>
           <button
             type="button"
             onClick={(e) => {
