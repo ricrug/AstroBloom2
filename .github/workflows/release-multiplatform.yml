@@ -6,6 +6,16 @@ on:
       - 'v*.*.*'
   workflow_dispatch:
     inputs:
+      version_bump:
+        description: 'Incremento versione automatico'
+        required: true
+        default: patch
+        type: choice
+        options:
+          - patch
+          - minor
+          - major
+          - none
       target:
         description: 'Piattaforme da buildare'
         required: true
@@ -29,46 +39,203 @@ permissions:
   contents: write
 
 jobs:
+  prepare-version:
+    name: Incrementa e sincronizza versione
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      tag: ${{ steps.ver.outputs.tag }}
+      checkout_ref: ${{ steps.ver.outputs.checkout_ref }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Resolve or increment SemVer version
+        id: ver
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+            VERSION="${TAG#v}"
+            echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+            echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+            echo "checkout_ref=${GITHUB_REF}" >> "$GITHUB_OUTPUT"
+            echo "Rilascio da tag esistente: ${TAG}"
+            exit 0
+          fi
+
+          BUMP="${{ inputs.version_bump || 'patch' }}"
+          if [[ "$BUMP" != "none" ]]; then
+            node scripts/bump-version.mjs "$BUMP"
+            VERSION="$(node scripts/bump-version.mjs current)"
+            TAG="v${VERSION}"
+
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package.json
+            if [ -f package-lock.json ]; then
+              git add package-lock.json
+            fi
+            git commit -m "chore(release): ${TAG} [skip ci]"
+            git tag -a "${TAG}" -m "Release ${TAG}"
+            git push origin HEAD:main
+            git push origin "${TAG}"
+
+            echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+            echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+            echo "checkout_ref=refs/tags/${TAG}" >> "$GITHUB_OUTPUT"
+            echo "Versione incrementata e taggata: ${TAG}"
+          else
+            VERSION="$(node scripts/bump-version.mjs current)"
+            TAG="v${VERSION}"
+            if ! git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null; then
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git tag -a "${TAG}" -m "Release ${TAG}"
+              git push origin "${TAG}"
+            fi
+            echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+            echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+            echo "checkout_ref=refs/tags/${TAG}" >> "$GITHUB_OUTPUT"
+            echo "Versione corrente mantenuta: ${TAG}"
+          fi
+
   web:
+    needs: [prepare-version]
     if: ${{ !inputs.target || inputs.target == 'all' || inputs.target == 'web' }}
     uses: ./.github/workflows/ci-web.yml
+    with:
+      ref: ${{ needs.prepare-version.outputs.checkout_ref }}
 
   android:
+    needs: [prepare-version]
     if: ${{ !inputs.target || inputs.target == 'all' || inputs.target == 'android' }}
     uses: ./.github/workflows/build-android.yml
     with:
       build_type: ${{ inputs.build_mode || 'release' }}
+      ref: ${{ needs.prepare-version.outputs.checkout_ref }}
     secrets: inherit
 
   ios:
+    needs: [prepare-version]
     if: ${{ !inputs.target || inputs.target == 'all' || inputs.target == 'ios' }}
     uses: ./.github/workflows/build-ios.yml
     with:
       build_type: ${{ inputs.build_mode == 'debug' && 'simulator' || 'release' }}
+      ref: ${{ needs.prepare-version.outputs.checkout_ref }}
     secrets: inherit
 
   publish-release:
-    name: Pubblica GitHub Release
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [web, android, ios]
+    name: Pubblica GitHub Release con tutti gli artefatti
+    if: always() && needs.prepare-version.result == 'success'
+    needs: [prepare-version, web, android, ios]
     runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ needs.prepare-version.outputs.tag }}
+      RELEASE_VERSION: ${{ needs.prepare-version.outputs.version }}
+      WEB_RESULT: ${{ needs.web.result }}
+      ANDROID_RESULT: ${{ needs.android.result }}
+      IOS_RESULT: ${{ needs.ios.result }}
     steps:
       - name: Download all build artifacts
         uses: actions/download-artifact@v4
         with:
-          path: release-artifacts
+          path: raw-artifacts
 
-      - name: Create Web archive
+      - name: Package and version all build artifacts
         run: |
-          if [ -d "release-artifacts/web-pwa-dist" ]; then
-            tar -czf "release-artifacts/web-pwa-${GITHUB_REF_NAME}.tar.gz" -C release-artifacts/web-pwa-dist .
+          mkdir -p release-files
+          TAG="${RELEASE_TAG}"
+
+          # 1. WebApp & PWA bundle (.zip)
+          if [ -d "raw-artifacts/web-pwa-dist" ]; then
+            (cd raw-artifacts/web-pwa-dist && zip -rq "../../release-files/AstroViaggio-${TAG}-web-pwa.zip" .)
           fi
+
+          # 2. Android APK & AAB (release o debug)
+          APK_RELEASE=$(find raw-artifacts -type f -name "*.apk" ! -name "*debug*" | head -n 1 || true)
+          APK_DEBUG=$(find raw-artifacts -type f -name "*debug*.apk" | head -n 1 || true)
+          AAB_FILE=$(find raw-artifacts -type f -name "*.aab" | head -n 1 || true)
+
+          if [ -n "$APK_RELEASE" ]; then
+            cp "$APK_RELEASE" "release-files/AstroViaggio-${TAG}-android.apk"
+          elif [ -n "$APK_DEBUG" ]; then
+            cp "$APK_DEBUG" "release-files/AstroViaggio-${TAG}-android-installable.apk"
+          fi
+
+          if [ -n "$AAB_FILE" ]; then
+            cp "$AAB_FILE" "release-files/AstroViaggio-${TAG}-android.aab"
+          fi
+
+          # 3. iOS IPA / XCArchive / Simulator App
+          IPA_FILE=$(find raw-artifacts -type f -name "*.ipa" | head -n 1 || true)
+          XCARCHIVE_ZIP=$(find raw-artifacts -type f -name "ios-xcarchive.zip" | head -n 1 || true)
+          SIM_ZIP=$(find raw-artifacts -type f -name "ios-simulator-app.zip" | head -n 1 || true)
+
+          if [ -n "$IPA_FILE" ]; then
+            cp "$IPA_FILE" "release-files/AstroViaggio-${TAG}-ios.ipa"
+          fi
+          if [ -n "$XCARCHIVE_ZIP" ]; then
+            cp "$XCARCHIVE_ZIP" "release-files/AstroViaggio-${TAG}-ios-xcarchive.zip"
+          fi
+          if [ -n "$SIM_ZIP" ]; then
+            cp "$SIM_ZIP" "release-files/AstroViaggio-${TAG}-ios-simulator.zip"
+          fi
+
+          ls -lh release-files/
+
+      - name: Generate Release Notes with direct download links
+        run: |
+          TAG="${RELEASE_TAG}"
+          REPO_URL="https://github.com/${GITHUB_REPOSITORY}"
+          RUN_URL="${REPO_URL}/actions/runs/${GITHUB_RUN_ID}"
+          OWNER="${GITHUB_REPOSITORY_OWNER}"
+          REPO_NAME="${GITHUB_REPOSITORY#*/}"
+          if [[ "$REPO_NAME" == "${OWNER}.github.io" ]]; then
+            WEBAPP_URL="https://${OWNER}.github.io/"
+          else
+            WEBAPP_URL="https://${OWNER}.github.io/${REPO_NAME}/"
+          fi
+
+          {
+            echo "## AstroViaggio ${TAG}"
+            echo ""
+            echo "### WebApp Live"
+            echo "- Apri direttamente nel browser: [${WEBAPP_URL}](${WEBAPP_URL})"
+            echo ""
+            echo "### Artefatti allegati a questa Release"
+            for f in release-files/*; do
+              if [ -f "$f" ]; then
+                NAME="$(basename "$f")"
+                echo "- **${NAME}** — [Scarica](${REPO_URL}/releases/download/${TAG}/${NAME})"
+              fi
+            done
+            echo ""
+            echo "### Stato Build Pipeline"
+            echo "| Piattaforma | Stato |"
+            echo "| :--- | :--- |"
+            echo "| Web & PWA | \`${WEB_RESULT}\` |"
+            echo "| Android (APK / AAB) | \`${ANDROID_RESULT}\` |"
+            echo "| iOS (IPA / Archive) | \`${IOS_RESULT}\` |"
+            echo ""
+            echo "Dettagli completi della pipeline: [GitHub Actions Run #${GITHUB_RUN_NUMBER}](${RUN_URL})"
+          } > release-notes.md
+
+          cat release-notes.md
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ needs.prepare-version.outputs.tag }}
+          name: AstroViaggio ${{ needs.prepare-version.outputs.tag }}
+          body_path: release-notes.md
           generate_release_notes: true
-          files: |
-            release-artifacts/web-pwa-*.tar.gz
-            release-artifacts/android-release-artifacts/*
-            release-artifacts/ios-release-artifacts/*.ipa
+          make_latest: true
+          fail_on_unmatched_files: false
+          files: release-files/*

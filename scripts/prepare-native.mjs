@@ -5,6 +5,7 @@
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { syncNativeVersions } from './bump-version.mjs';
 
 const target = (process.argv[2] || 'all').toLowerCase();
 const validTargets = new Set(['android', 'ios', 'all']);
@@ -41,4 +42,10 @@ for (const platform of platforms) {
   }
 }
 
-console.log(`\nProgetti nativi pronti per: ${platforms.join(', ')}`);
+const pkg = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'package.json'), 'utf8'));
+const { version, buildCode, updated } = syncNativeVersions(pkg.version || '1.0.0');
+console.log(`\nVersione nativa sincronizzata: v${version} (buildCode ${buildCode})`);
+if (updated.length > 0) {
+  console.log(`File aggiornati: ${updated.join(', ')}`);
+}
+console.log(`Progetti nativi pronti per: ${platforms.join(', ')}`);

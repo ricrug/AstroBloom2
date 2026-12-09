@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
+  <defs>
+    <linearGradient id="fav-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B1026" />
+      <stop offset="100%" stop-color="#1E2B5E" />
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded cosmic badge -->
+  <rect width="64" height="64" rx="16" fill="url(#fav-bg)" />
+
+  <!-- Back arc of cyan planetary ring -->
+  <path
+    d="M9,37 C6,29 19,20 36,18 C50,16 58,20 55,27"
+    fill="none"
+    stroke="#00E5FF"
+    stroke-width="4.5"
+    stroke-linecap="round"
+  />
+
+  <!-- Bold Golden Planet (zoomed for 16x16 legibility) -->
+  <circle cx="32" cy="33" r="16.5" fill="#FFB703" />
+  <path d="M32,16.5 A16.5,16.5 0 0,1 32,49.5 A12.5,16.5 0 0,0 32,16.5 Z" fill="#FB8500" />
+  <path d="M17,28 Q32,24.5 47,28 L46,31.8 Q32,28.5 18,31.8 Z" fill="#FFD166" />
+
+  <!-- Front arc of cyan planetary ring -->
+  <path
+    d="M55,27 C58,35 45,44 28,46 C15,48 11,43 9,37"
+    fill="none"
+    stroke="#48CAE4"
+    stroke-width="5"
+    stroke-linecap="round"
+  />
+
+  <!-- Playful Mini Rocket orbiting top-right -->
+  <path d="M46,12 L55,7 L50,16 Z" fill="#FF4D8D" />
+  <path d="M42,16 L50,12 L46,20 Z" fill="#FFFFFF" />
+
+  <!-- Bright 4-point Sparkle Star top-left -->
+  <path
+    d="M15,10 L16.7,14.3 L21,16 L16.7,17.7 L15,22 L13.3,17.7 L9,16 L13.3,14.3 Z"
+    fill="#FFF3B0"
+  />
+</svg>

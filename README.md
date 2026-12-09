@@ -58,17 +58,24 @@ npm run build:pages
 npm run build:all
 ```
 
-Per pubblicare sul repository GitHub `ricrug/AstroBloom2`:
+Per pubblicare sul repository GitHub `ricrug/AstroBloom2` incrementando automaticamente la versione:
 
 ```bash
+# Push su main senza incrementare versione
 npm run release:github
-# oppure con tag di release multi-piattaforma:
-npm run release:github -- --tag v1.0.0
+
+# Incrementa versione SemVer (patch / minor / major), committa, tagga vX.Y.Z e pubblica la Release
+npm run release:github -- --bump patch
+npm run release:github -- --bump minor
+npm run release:github -- --bump major
+
+# Oppure incrementa solo la versione in locale (sincronizzando Android/iOS)
+npm run version:patch
 ```
 
 ---
 
-## Pubblicazione automatica su GitHub
+## Pubblicazione automatica e Release su GitHub
 
 Il repository include le pipeline GitHub Actions pronte all'uso:
 
@@ -76,9 +83,9 @@ Il repository include le pipeline GitHub Actions pronte all'uso:
 | :--- | :--- | :--- |
 | **Deploy WebApp (GitHub Pages)** | Push su `main` o tag `v*.*.*` | Pubblica la WebApp su [https://ricrug.github.io/AstroBloom2/](https://ricrug.github.io/AstroBloom2/) |
 | **CI Web & PWA** | Push / Pull Request | Verifica TypeScript, bundle Vite e Service Worker |
-| **Build Android** | Push / PR / Tag | Genera APK Debug e AAB/APK Release |
-| **Build iOS** | Push / PR / Tag | Genera build Simulator e `.ipa` firmata |
-| **Release Multi-Piattaforma** | Tag `v*.*.*` | Crea una GitHub Release con pacchetti Web, Android e iOS |
+| **Build Android** | Push / PR / Tag | Genera APK installabile e AAB/APK Release con `versionName`/`versionCode` sincronizzati |
+| **Build iOS** | Push / PR / Tag | Genera build Simulator (`.zip`), `.ipa` firmata o `.xcarchive.zip` con versione sincronizzata |
+| **Release Multi-Piattaforma** | Avvio manuale (`Actions → Run workflow`) o tag `v*.*.*` | Incrementa automaticamente la versione (`patch`/`minor`/`major`), crea il tag e pubblica la GitHub Release allegando e linkando tutti gli artefatti (Web/PWA `.zip`, Android `.apk`/`.aab`, iOS `.ipa`/`.zip`) |
 
 > **Prima attivazione di GitHub Pages**: su GitHub aprire **Settings → Pages → Build and deployment → Source** e selezionare **GitHub Actions**.
 

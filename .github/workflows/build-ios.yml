@@ -22,6 +22,10 @@ on:
         required: false
         default: release
         type: string
+      ref:
+        required: false
+        default: ''
+        type: string
 
 concurrency:
   group: build-ios-${{ github.ref }}
@@ -38,6 +42,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
 
       - name: Setup Node.js 24
         uses: actions/setup-node@v4
@@ -55,7 +61,7 @@ jobs:
       - name: TypeScript check
         run: npm run lint
 
-      - name: Prepare and sync Capacitor iOS project
+      - name: Prepare and sync Capacitor iOS project (with SemVer sync)
         run: npm run ios:prepare
 
       - name: Detect iOS signing configuration
@@ -92,13 +98,15 @@ jobs:
             -derivedDataPath ios/build/derived \
             CODE_SIGNING_ALLOWED=NO \
             build
+          mkdir -p ios/build/package
+          ditto -c -k --sequesterRsrc --keepParent ios/build/derived/Build/Products/Debug-iphonesimulator/App.app ios/build/package/ios-simulator-app.zip
 
       - name: Upload iOS Simulator App Artifact
         if: env.BUILD_TYPE == 'simulator'
         uses: actions/upload-artifact@v4
         with:
           name: ios-simulator-app
-          path: ios/build/derived/Build/Products/Debug-iphonesimulator/*.app
+          path: ios/build/package/ios-simulator-app.zip
           retention-days: 14
 
       - name: Install Apple Signing Certificate & Provisioning Profile
@@ -166,6 +174,8 @@ jobs:
             -archivePath ios/build/App.xcarchive \
             CODE_SIGNING_ALLOWED=NO \
             archive
+          mkdir -p ios/build/package
+          ditto -c -k --sequesterRsrc --keepParent ios/build/App.xcarchive ios/build/package/ios-xcarchive.zip
 
       - name: Upload iOS Release Artifact
         if: env.BUILD_TYPE == 'release'
@@ -174,7 +184,7 @@ jobs:
           name: ios-release-artifacts
           path: |
             ios/build/ipa/*.ipa
-            ios/build/App.xcarchive
+            ios/build/package/ios-xcarchive.zip
           retention-days: 30
 
       - name: Cleanup ephemeral keychain & certificates

@@ -22,6 +22,10 @@ on:
         required: false
         default: release
         type: string
+      ref:
+        required: false
+        default: ''
+        type: string
 
 concurrency:
   group: build-android-${{ github.ref }}
@@ -37,6 +41,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
 
       - name: Setup Node.js 24
         uses: actions/setup-node@v4
@@ -63,7 +69,7 @@ jobs:
       - name: TypeScript check
         run: npm run lint
 
-      - name: Prepare and sync Capacitor Android project
+      - name: Prepare and sync Capacitor Android project (with SemVer sync)
         run: npm run android:prepare
 
       - name: Ensure Gradle wrapper is executable
@@ -114,10 +120,10 @@ jobs:
             -Pandroid.injected.signing.key.alias="$KEY_ALIAS" \
             -Pandroid.injected.signing.key.password="$KEY_PASSWORD"
 
-      - name: Build Unsigned Android Release AAB & APK (Fallback without keystore)
+      - name: Build Android Release AAB & Installable APK (Fallback without keystore)
         if: env.BUILD_TYPE == 'release' && steps.signing.outputs.has_keystore != 'true'
         working-directory: android
-        run: ./gradlew bundleRelease assembleRelease --no-daemon
+        run: ./gradlew bundleRelease assembleDebug --no-daemon
 
       - name: Upload Android Release Artifacts (AAB & APK)
         if: env.BUILD_TYPE == 'release'
@@ -127,6 +133,7 @@ jobs:
           path: |
             android/app/build/outputs/bundle/release/*.aab
             android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/apk/debug/*.apk
           retention-days: 30
 
       - name: Cleanup keystore from runner

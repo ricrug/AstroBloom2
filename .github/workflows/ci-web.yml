@@ -7,6 +7,11 @@ on:
     branches: [main, develop]
   workflow_dispatch:
   workflow_call:
+    inputs:
+      ref:
+        required: false
+        default: ''
+        type: string
 
 concurrency:
   group: ci-web-${{ github.ref }}
@@ -19,6 +24,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
 
       - name: Setup Node.js 24
         uses: actions/setup-node@v4

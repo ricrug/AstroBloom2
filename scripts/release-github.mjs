@@ -1,11 +1,14 @@
 /**
  * Script di rilascio su GitHub per https://github.com/ricrug/AstroBloom2
- * Inizializza Git se necessario, imposta il remote origin, crea il commit e fa push su main
- * (e opzionalmente del tag vX.Y.Z per avviare la release multi-piattaforma + GitHub Pages).
+ * Inizializza Git se necessario, incrementa opzionalmente la versione SemVer,
+ * crea il commit, fa push su main e pubblica il tag vX.Y.Z per avviare la GitHub Release
+ * multi-piattaforma con tutti gli artefatti (Web/PWA + Android + iOS).
  *
  * Uso:
  *   npm run release:github
- *   npm run release:github -- --tag v1.0.0
+ *   npm run release:github -- --bump patch
+ *   npm run release:github -- --bump minor
+ *   npm run release:github -- --tag v1.0.1
  */
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
@@ -13,8 +16,10 @@ import path from 'node:path';
 
 const REMOTE_URL = process.env.GITHUB_REMOTE_URL || 'https://github.com/ricrug/AstroBloom2.git';
 const rootDir = process.cwd();
+const bumpFlagIndex = process.argv.indexOf('--bump');
+const bumpType = bumpFlagIndex >= 0 ? process.argv[bumpFlagIndex + 1] : null;
 const tagFlagIndex = process.argv.indexOf('--tag');
-const tagName = tagFlagIndex >= 0 ? process.argv[tagFlagIndex + 1] : null;
+let tagName = tagFlagIndex >= 0 ? process.argv[tagFlagIndex + 1] : null;
 
 const run = (cmd) => {
   console.log(`\n> ${cmd}`);
@@ -30,6 +35,14 @@ const runQuiet = (cmd) => {
 };
 
 console.log(`=== AstroViaggio — Rilascio su ${REMOTE_URL} ===`);
+
+if (bumpType) {
+  run(`node scripts/bump-version.mjs ${bumpType}`);
+  const pkgAfterBump = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
+  if (!tagName) {
+    tagName = `v${pkgAfterBump.version}`;
+  }
+}
 
 if (!fs.existsSync(path.join(rootDir, '.git'))) {
   run('git init -b main');
@@ -71,4 +84,4 @@ if (tagName) {
 console.log('\n[OK] Push completato!');
 console.log('  - Repository: https://github.com/ricrug/AstroBloom2');
 console.log('  - WebApp (dopo deploy GitHub Actions): https://ricrug.github.io/AstroBloom2/');
-console.log('  - Ricorda di abilitare Settings -> Pages -> Source: GitHub Actions su GitHub.');
+console.log('  - Release & Artefatti: https://github.com/ricrug/AstroBloom2/releases');
