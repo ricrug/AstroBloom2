@@ -37,6 +37,8 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 jobs:
   prepare-version:
@@ -110,6 +112,13 @@ jobs:
     needs: [prepare-version]
     if: ${{ !inputs.target || inputs.target == 'all' || inputs.target == 'web' }}
     uses: ./.github/workflows/ci-web.yml
+    with:
+      ref: ${{ needs.prepare-version.outputs.checkout_ref }}
+
+  deploy-pages:
+    needs: [prepare-version]
+    if: ${{ !inputs.target || inputs.target == 'all' || inputs.target == 'web' }}
+    uses: ./.github/workflows/deploy-pages.yml
     with:
       ref: ${{ needs.prepare-version.outputs.checkout_ref }}
 
