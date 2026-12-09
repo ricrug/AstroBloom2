@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { GraduationCap, Maximize2, Rocket, Sparkles } from 'lucide-react';
 import { enterFullscreen } from '../platform/bridge';
-import { assetUrl } from '../utils/assetUrl';
+import { assetUrl, handleAssetImageError } from '../utils/assetUrl';
 
 interface SplashScreenProps {
   onSplashFinished: () => void;
@@ -81,6 +81,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onSplashFinished }) 
           <img
             src={assetUrl('/assets/branding/img_school_logo.png')}
             alt="Logo della Scuola Primaria Re David di Bari"
+            onError={(e) => handleAssetImageError(e, '/assets/branding/img_school_logo.png')}
             className="w-full rounded-2xl object-contain"
           />
         </div>
@@ -101,6 +102,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onSplashFinished }) 
           <img
             src={assetUrl('/assets/branding/img_chibi_portrait.png')}
             alt="AstroBloom"
+            onError={(e) => handleAssetImageError(e, '/assets/branding/img_chibi_portrait.png')}
             className="h-10 w-10 rounded-full border-2 border-[#FFB703] object-cover"
           />
           <div>

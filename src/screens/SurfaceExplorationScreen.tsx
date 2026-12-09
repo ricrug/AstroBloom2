@@ -29,7 +29,7 @@ import {
   SurfaceSample,
 } from '../models/solarModels';
 import { triggerHaptic } from '../platform/bridge';
-import { assetUrl } from '../utils/assetUrl';
+import { assetUrl, handleAssetImageError } from '../utils/assetUrl';
 
 interface SurfaceExplorationScreenProps {
   planetId: string;
@@ -1761,10 +1761,17 @@ export const SurfaceExplorationScreen: React.FC<SurfaceExplorationScreenProps> =
               {activePoiPhoto && (
                 <div className="overflow-hidden rounded-2xl border border-[#00E5FF]/60 bg-[#070B19] md:col-span-6">
                   <div className="relative">
-                    {activePoiPhoto.photoAsset && (
+                    {(activePoiPhoto.photoAsset || activePoiPhoto.imageUrl) && (
                       <img
-                        src={assetUrl(activePoiPhoto.photoAsset)}
+                        src={assetUrl(activePoiPhoto.photoAsset || activePoiPhoto.imageUrl || '')}
                         alt={activePoiPhoto.title}
+                        onError={(e) =>
+                          handleAssetImageError(
+                            e,
+                            activePoiPhoto.photoAsset,
+                            activePoiPhoto.imageUrl,
+                          )
+                        }
                         className="h-52 w-full object-cover"
                       />
                     )}
@@ -1908,11 +1915,14 @@ export const SurfaceExplorationScreen: React.FC<SurfaceExplorationScreenProps> =
                   key={photo.id}
                   className="overflow-hidden rounded-2xl border border-[#394D8F] bg-[#17224A]"
                 >
-                  {photo.photoAsset && (
+                  {(photo.photoAsset || photo.imageUrl) && (
                     <div className="bg-[#070B19]">
                       <img
-                        src={assetUrl(photo.photoAsset)}
+                        src={assetUrl(photo.photoAsset || photo.imageUrl || '')}
                         alt={photo.title}
+                        onError={(e) =>
+                          handleAssetImageError(e, photo.photoAsset, photo.imageUrl)
+                        }
                         className="max-h-80 w-full object-contain"
                       />
                     </div>

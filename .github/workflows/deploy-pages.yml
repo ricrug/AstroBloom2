@@ -62,6 +62,10 @@ jobs:
           test -f dist/404.html
           test -f dist/manifest.webmanifest
           test -f dist/sw.js
+          test -f dist/assets/branding/img_school_logo.png
+          test -f dist/assets/branding/img_chibi_portrait.png
+          test -f dist/assets/photos/photo_moon_apollo11_bootprint.webp
+          test -f dist/assets/photos/photo_mars_perseverance_jezero.webp
 
       - name: Upload GitHub Pages artifact
         uses: actions/upload-pages-artifact@v3
