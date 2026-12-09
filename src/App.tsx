@@ -18,14 +18,16 @@ import {
   enableNativeFullscreen,
   enterFullscreen,
   enterImmersiveLandscape,
+  enterImmersivePortrait,
+  getPlatformInfo,
   isFullscreenActive,
   isFullscreenSupported,
   lockLandscapeOrientation,
+  lockPortraitOrientation,
   registerAndroidBackHandler,
   subscribeFullscreenChange,
   syncStatusBarTheme,
   toggleFullscreen,
-  unlockScreenOrientation,
 } from './platform/bridge';
 import { AsteroidDodgeScreen } from './screens/AsteroidDodgeScreen';
 import { CuriositiesScreen } from './screens/CuriositiesScreen';
@@ -76,6 +78,13 @@ const AstroViaggioShell: React.FC = () => {
       ? window.innerWidth < 768 && window.innerHeight > window.innerWidth
       : false,
   );
+  const [isLandscapeMobile, setIsLandscapeMobile] = useState(() =>
+    typeof window !== 'undefined'
+      ? getPlatformInfo().supportsTouch &&
+        window.innerHeight < 560 &&
+        window.innerWidth > window.innerHeight
+      : false,
+  );
   const [dismissedRotateHint, setDismissedRotateHint] = useState(false);
   const fullscreenSupported = isFullscreenSupported();
   const userDismissedFullscreenRef = useRef(false);
@@ -84,27 +93,64 @@ const AstroViaggioShell: React.FC = () => {
   const currentRoute = routeStack[routeStack.length - 1];
   const isTopLevelTab = currentRoute.type === 'tab';
   const isFreeExploreTab = currentRoute.type === 'tab' && currentRoute.tab === 'free_explore';
-  const isImmersiveView =
+  // Solo le viste immersive di navigazione/esplorazione 3D usano l'orizzontale;
+  // tutte le altre schermate (schede, laboratori, curiosità, quiz, atterraggio, asteroidi, splash) sono sempre portrait.
+  const isLandscapeView =
     !showSplash &&
     (isFreeExploreTab ||
       currentRoute.type === 'first_person_sim' ||
-      currentRoute.type === 'landing_sim' ||
-      currentRoute.type === 'surface_explore' ||
-      currentRoute.type === 'asteroid_dodge');
+      currentRoute.type === 'surface_explore');
 
-  const pushRoute = useCallback((route: ActiveRoute) => {
-    setRouteStack((stack) => [...stack, route]);
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  const applyTargetOrientation = useCallback((wantLandscape: boolean) => {
+    if (wantLandscape) {
+      if (!userDismissedFullscreenRef.current) {
+        void enterImmersiveLandscape();
+      } else {
+        void lockLandscapeOrientation();
+      }
+    } else {
+      if (!userDismissedFullscreenRef.current) {
+        void enterImmersivePortrait();
+      } else {
+        void lockPortraitOrientation();
+      }
+    }
   }, []);
+
+  const pushRoute = useCallback(
+    (route: ActiveRoute) => {
+      const targetIsLandscape =
+        (route.type === 'tab' && route.tab === 'free_explore') ||
+        route.type === 'first_person_sim' ||
+        route.type === 'surface_explore';
+      applyTargetOrientation(targetIsLandscape);
+      setRouteStack((stack) => [...stack, route]);
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    },
+    [applyTargetOrientation],
+  );
 
   const popRoute = useCallback(() => {
-    setRouteStack((stack) => (stack.length > 1 ? stack.slice(0, -1) : stack));
-  }, []);
+    setRouteStack((stack) => {
+      const next = stack.length > 1 ? stack.slice(0, -1) : stack;
+      const target = next[next.length - 1];
+      const nextIsLandscape =
+        (target.type === 'tab' && target.tab === 'free_explore') ||
+        target.type === 'first_person_sim' ||
+        target.type === 'surface_explore';
+      applyTargetOrientation(nextIsLandscape);
+      return next;
+    });
+  }, [applyTargetOrientation]);
 
-  const switchTab = useCallback((tab: TabRoute) => {
-    setRouteStack([{ type: 'tab', tab }]);
-    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-  }, []);
+  const switchTab = useCallback(
+    (tab: TabRoute) => {
+      applyTargetOrientation(tab === 'free_explore');
+      setRouteStack([{ type: 'tab', tab }]);
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    },
+    [applyTargetOrientation],
+  );
 
   // Avvio: tema scuro + tentativo immediato fullscreen nativo/web
   useEffect(() => {
@@ -129,10 +175,14 @@ const AstroViaggioShell: React.FC = () => {
 
   // Monitora orientamento schermo mobile (portrait vs landscape)
   useEffect(() => {
+    const supportsTouch = getPlatformInfo().supportsTouch;
     const updateOrientation = () => {
       const portrait = window.innerWidth < 768 && window.innerHeight > window.innerWidth;
+      const landscapeTouch =
+        supportsTouch && window.innerHeight < 560 && window.innerWidth > window.innerHeight;
       setIsPortraitMobile(portrait);
-      if (!portrait) {
+      setIsLandscapeMobile(landscapeTouch);
+      if ((isLandscapeView && !portrait) || (!isLandscapeView && !landscapeTouch)) {
         setDismissedRotateHint(false);
       }
     };
@@ -143,9 +193,9 @@ const AstroViaggioShell: React.FC = () => {
       window.removeEventListener('resize', updateOrientation);
       window.removeEventListener('orientationchange', updateOrientation);
     };
-  }, []);
+  }, [isLandscapeView]);
 
-  // Attiva sempre fullscreen al primo gesto utente se non ancora attivo (e non chiuso manualmente)
+  // Attiva sempre fullscreen + orientamento corretto al primo gesto utente se non ancora attivo
   useEffect(() => {
     if (!fullscreenSupported || isFullscreen || userDismissedFullscreenRef.current) {
       return;
@@ -155,10 +205,10 @@ const AstroViaggioShell: React.FC = () => {
       if (userDismissedFullscreenRef.current || isFullscreenActive()) {
         return;
       }
-      if (isImmersiveView) {
+      if (isLandscapeView) {
         void enterImmersiveLandscape();
       } else {
-        void enterFullscreen();
+        void enterImmersivePortrait();
       }
     };
 
@@ -173,35 +223,35 @@ const AstroViaggioShell: React.FC = () => {
       window.removeEventListener('click', requestOnGesture, { capture: true });
       window.removeEventListener('keydown', requestOnGesture, { capture: true });
     };
-  }, [fullscreenSupported, isFullscreen, isImmersiveView, showSplash]);
+  }, [fullscreenSupported, isFullscreen, isLandscapeView, showSplash]);
 
-  // Orientamento orizzontale automatico nelle viste immersive (3D, Cabina, Atterraggio, Superficie, Asteroidi)
+  // Applica automaticamente l'orientamento richiesto dalla schermata:
+  // landscape per Esplora 3D, Cabina 1ª Persona e Superficie; portrait per tutte le altre schermate.
   useEffect(() => {
-    if (!isImmersiveView) {
-      unlockScreenOrientation();
-      setDismissedRotateHint(false);
-      return;
-    }
+    setDismissedRotateHint(false);
 
-    const applyLandscape = async () => {
+    const applyOrientation = async () => {
       if (!userDismissedFullscreenRef.current && !isFullscreenActive()) {
         await enterFullscreen();
       }
-      await lockLandscapeOrientation();
+      if (isLandscapeView) {
+        await lockLandscapeOrientation();
+      } else {
+        await lockPortraitOrientation();
+      }
     };
 
-    void applyLandscape();
+    void applyOrientation();
 
-    // Se il browser richiede un gesto utente per il lock orizzontale, ritenta al primo tocco nella vista immersiva
     const retryOnTap = () => {
-      void applyLandscape();
+      void applyOrientation();
     };
     window.addEventListener('pointerdown', retryOnTap, { once: true, capture: true, passive: true });
 
     return () => {
       window.removeEventListener('pointerdown', retryOnTap, { capture: true });
     };
-  }, [isImmersiveView]);
+  }, [isLandscapeView]);
 
   const handleToggleFullscreen = useCallback(async () => {
     if (isFullscreenActive()) {
@@ -211,10 +261,14 @@ const AstroViaggioShell: React.FC = () => {
     }
     userDismissedFullscreenRef.current = false;
     const entered = await toggleFullscreen();
-    if (entered && isImmersiveView) {
-      await lockLandscapeOrientation();
+    if (entered) {
+      if (isLandscapeView) {
+        await lockLandscapeOrientation();
+      } else {
+        await lockPortraitOrientation();
+      }
     }
-  }, [isImmersiveView]);
+  }, [isLandscapeView]);
 
   useEffect(() => {
     return registerAndroidBackHandler(() => {
@@ -239,44 +293,33 @@ const AstroViaggioShell: React.FC = () => {
 
   const openLanding = (planetId: string) => {
     if (planetId === 'earth' || planetId === 'sun') return;
-    if (!userDismissedFullscreenRef.current) {
-      void enterImmersiveLandscape();
-    } else {
-      void lockLandscapeOrientation();
-    }
+    applyTargetOrientation(false);
     pushRoute({ type: 'landing_sim', planetId });
   };
 
   const openSurface = (planetId: string) => {
     if (planetId === 'earth') return;
-    if (!userDismissedFullscreenRef.current) {
-      void enterImmersiveLandscape();
-    } else {
-      void lockLandscapeOrientation();
-    }
+    applyTargetOrientation(true);
     pushRoute({ type: 'surface_explore', planetId });
   };
 
   const openFirstPerson = () => {
-    if (!userDismissedFullscreenRef.current) {
-      void enterImmersiveLandscape();
-    } else {
-      void lockLandscapeOrientation();
-    }
+    applyTargetOrientation(true);
     pushRoute({ type: 'first_person_sim' });
   };
 
   const openAsteroidDodge = () => {
-    if (!userDismissedFullscreenRef.current) {
-      void enterImmersiveLandscape();
-    } else {
-      void lockLandscapeOrientation();
-    }
+    applyTargetOrientation(false);
     pushRoute({ type: 'asteroid_dodge' });
   };
 
-  const renderLandscapeHint = () => {
-    if (!isImmersiveView || !isPortraitMobile || dismissedRotateHint) {
+  const renderOrientationHint = () => {
+    if (dismissedRotateHint) {
+      return null;
+    }
+    const needsLandscape = isLandscapeView && isPortraitMobile;
+    const needsPortrait = !isLandscapeView && isLandscapeMobile;
+    if (!needsLandscape && !needsPortrait) {
       return null;
     }
     return (
@@ -285,12 +328,16 @@ const AstroViaggioShell: React.FC = () => {
           type="button"
           onClick={() => {
             userDismissedFullscreenRef.current = false;
-            void enterImmersiveLandscape();
+            if (needsLandscape) {
+              void enterImmersiveLandscape();
+            } else {
+              void enterImmersivePortrait();
+            }
           }}
           className="inline-flex items-center gap-1.5 text-[#00E5FF] whitespace-nowrap"
         >
           <RotateCw className="h-3.5 w-3.5" aria-hidden="true" />
-          <span>Ruota in orizzontale</span>
+          <span>{needsLandscape ? 'Ruota in orizzontale' : 'Ruota in verticale'}</span>
         </button>
         <button
           type="button"
@@ -370,7 +417,7 @@ const AstroViaggioShell: React.FC = () => {
           />
         )}
 
-        {renderLandscapeHint()}
+        {renderOrientationHint()}
         <OfflineIndicator />
       </div>
     );
@@ -415,12 +462,7 @@ const AstroViaggioShell: React.FC = () => {
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => {
-                    if (tab.id === 'free_explore' && !userDismissedFullscreenRef.current) {
-                      void enterImmersiveLandscape();
-                    }
-                    switchTab(tab.id);
-                  }}
+                  onClick={() => switchTab(tab.id)}
                   className={`relative py-1 text-sm font-bold transition-colors whitespace-nowrap shrink-0 ${
                     active ? 'text-[#FFB703]' : 'text-[#B7C3E8] hover:text-[#F6F8FF]'
                   }`}
@@ -485,12 +527,7 @@ const AstroViaggioShell: React.FC = () => {
             totalExplorationXp={store.totalExplorationXp}
             bestAsteroidDodgeScore={store.bestAsteroidDodgeScore}
             onOpenPlanetDetail={(planetId) => pushRoute({ type: 'planet_detail', planetId })}
-            onOpenFreeExplore={() => {
-              if (!userDismissedFullscreenRef.current) {
-                void enterImmersiveLandscape();
-              }
-              switchTab('free_explore');
-            }}
+            onOpenFreeExplore={() => switchTab('free_explore')}
             onOpenChibiCustomizer={() => setShowChibiSheet(true)}
             onOpenAsteroidDodge={openAsteroidDodge}
           />
@@ -561,12 +598,7 @@ const AstroViaggioShell: React.FC = () => {
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => {
-                  if (tab.id === 'free_explore' && !userDismissedFullscreenRef.current) {
-                    void enterImmersiveLandscape();
-                  }
-                  switchTab(tab.id);
-                }}
+                onClick={() => switchTab(tab.id)}
                 className={`flex min-h-[40px] flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition-colors ${
                   active ? 'text-[#FFB703]' : 'text-[#B7C3E8]'
                 }`}
@@ -587,7 +619,7 @@ const AstroViaggioShell: React.FC = () => {
         />
       )}
 
-      {renderLandscapeHint()}
+      {renderOrientationHint()}
       <OfflineIndicator />
     </div>
   );

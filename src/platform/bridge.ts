@@ -238,6 +238,29 @@ export function subscribeFullscreenChange(
   };
 }
 
+export async function lockPortraitOrientation(): Promise<boolean> {
+  if (typeof window === 'undefined' || !window.screen?.orientation) {
+    return false;
+  }
+  const orientation = window.screen.orientation as unknown as {
+    lock?: (mode: 'portrait' | 'portrait-primary') => Promise<void>;
+  };
+  if (typeof orientation.lock !== 'function') {
+    return false;
+  }
+  try {
+    await orientation.lock('portrait');
+    return true;
+  } catch {
+    try {
+      await orientation.lock('portrait-primary');
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}
+
 export async function lockLandscapeOrientation(): Promise<boolean> {
   if (typeof window === 'undefined' || !window.screen?.orientation) {
     return false;
@@ -272,6 +295,11 @@ export function unlockScreenOrientation(): void {
   } catch {
     // Ignora se lo sblocco orientamento non è supportato dal browser
   }
+}
+
+export async function enterImmersivePortrait(): Promise<void> {
+  await enterFullscreen();
+  await lockPortraitOrientation();
 }
 
 export async function enterImmersiveLandscape(): Promise<void> {
