@@ -801,87 +801,90 @@ export const AsteroidDodgeScreen: React.FC<AsteroidDodgeScreenProps> = ({
 
       {/* TOP FLOATING ARCADE HUD + INTERPLANETARY ROUTE BAR */}
       <div className="pointer-events-none absolute inset-x-0 top-0 z-20 pt-safe px-safe">
-        <div className="mx-auto flex max-w-4xl flex-col gap-2 px-3 py-2.5 sm:px-5">
-          {/* Row 1: Exit, Score Capsule, Active Buffs & 4 Hearts */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="pointer-events-auto flex items-center gap-2">
+        <div className="mx-auto flex max-w-4xl flex-col gap-1.5 px-2 py-1.5 sm:gap-2 sm:px-5 sm:py-2.5">
+          {/* Row 1: Exit, Score Capsule & 4 Hearts */}
+          <div className="flex items-center justify-between gap-1.5 sm:gap-2">
+            <div className="pointer-events-auto flex min-w-0 items-center gap-1.5 sm:gap-2">
               <button
                 type="button"
                 onClick={onExitGame}
                 aria-label="Esci dal gioco"
-                className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#394D8F] bg-[#070B19]/84 text-[#00E5FF] hover:bg-[#17224A]"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#394D8F] bg-[#070B19]/84 text-[#00E5FF] hover:bg-[#17224A] sm:h-10 sm:w-10"
               >
                 <ArrowLeft className="h-4 w-4" />
               </button>
-              <div className="flex items-center gap-2 rounded-full border border-[#FFB703]/70 bg-[#070B19]/85 px-3.5 py-1.5 font-mono text-xs font-bold shadow-lg">
-                <span className="text-[#FFB703] tabular-nums">PUNTI: {hud.score}</span>
+              <div className="flex min-w-0 items-center gap-1.5 rounded-full border border-[#FFB703]/70 bg-[#070B19]/85 px-2.5 py-1 font-mono text-[10px] font-bold shadow-lg sm:gap-2 sm:px-3.5 sm:py-1.5 sm:text-xs">
+                <span className="text-[#FFB703] tabular-nums whitespace-nowrap">
+                  <span className="sm:hidden">PTS:</span>
+                  <span className="hidden sm:inline">PUNTI:</span> {hud.score}
+                </span>
                 <span className="text-[#394D8F]">·</span>
-                <span className="inline-flex items-center gap-1 text-[#2CEAA3] tabular-nums">
-                  <Trophy className="h-3.5 w-3.5" />
-                  BEST: {Math.max(bestScore, hud.score)}
+                <span className="inline-flex items-center gap-0.5 text-[#2CEAA3] tabular-nums whitespace-nowrap sm:gap-1">
+                  <Trophy className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
+                  <span>{Math.max(bestScore, hud.score)}</span>
                 </span>
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              {hud.shieldSec > 0 && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-[#00E5FF] bg-[#00E5FF]/20 px-2.5 py-1 font-mono text-xs font-bold text-[#00E5FF] tabular-nums">
-                  <Shield className="h-3.5 w-3.5" />
-                  {hud.shieldSec}s
-                </span>
-              )}
-              {hud.tripleSec > 0 && (
-                <span className="inline-flex items-center gap-1 rounded-full border border-[#FF4D8D] bg-[#FF4D8D]/20 px-2.5 py-1 font-mono text-xs font-bold text-[#FF4D8D] tabular-nums">
-                  <Zap className="h-3.5 w-3.5" />
-                  3X {hud.tripleSec}s
-                </span>
-              )}
-              {/* 4 Heart Icons */}
-              <div className="flex items-center gap-1 rounded-full border border-[#394D8F]/80 bg-[#070B19]/84 px-2.5 py-1.5">
-                {Array.from({ length: MAX_LIVES }, (_, idx) => {
-                  const active = idx < hud.lives;
-                  return (
-                    <Heart
-                      key={idx}
-                      className={`h-4 w-4 transition-transform ${
-                        active
-                          ? 'scale-100 fill-[#FF4D8D] text-[#FF4D8D]'
-                          : 'scale-90 text-[#394D8F]'
-                      }`}
-                    />
-                  );
-                })}
-              </div>
+            {/* 4 Heart Icons */}
+            <div className="flex shrink-0 items-center gap-0.5 rounded-full border border-[#394D8F]/80 bg-[#070B19]/84 px-2 py-1 sm:gap-1 sm:px-2.5 sm:py-1.5">
+              {Array.from({ length: MAX_LIVES }, (_, idx) => {
+                const active = idx < hud.lives;
+                return (
+                  <Heart
+                    key={idx}
+                    className={`h-3.5 w-3.5 transition-transform sm:h-4 sm:w-4 ${
+                      active
+                        ? 'scale-100 fill-[#FF4D8D] text-[#FF4D8D]'
+                        : 'scale-90 text-[#394D8F]'
+                    }`}
+                  />
+                );
+              })}
             </div>
           </div>
 
           {/* Row 2: Interplanetary Journey Progress Bar */}
-          <div className="flex items-center gap-2.5 rounded-2xl border border-[#394D8F]/70 bg-[#070B19]/80 px-3 py-1.5">
-            <span className="font-mono text-[11px] font-bold text-[#00E5FF] whitespace-nowrap">
+          <div className="flex items-center gap-2 rounded-xl border border-[#394D8F]/70 bg-[#070B19]/80 px-2.5 py-1 sm:gap-2.5 sm:rounded-2xl sm:px-3 sm:py-1.5">
+            <span className="font-mono text-[10px] font-bold text-[#00E5FF] whitespace-nowrap sm:text-[11px]">
               {currentStage.from}
             </span>
-            <div className="relative h-2.5 flex-1 overflow-hidden rounded-full bg-[#121C3E]">
+            <div className="relative h-2 flex-1 overflow-hidden rounded-full bg-[#121C3E] sm:h-2.5">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-[#00E5FF] via-[#2CEAA3] to-[#FFB703] transition-all duration-150"
                 style={{ width: `${Math.max(4, hud.stagePct)}%` }}
               />
             </div>
-            <span className="font-mono text-[11px] font-bold text-[#FFB703] whitespace-nowrap">
+            <span className="font-mono text-[10px] font-bold text-[#FFB703] whitespace-nowrap sm:text-[11px]">
               {currentStage.to}
             </span>
           </div>
+
+          {/* Row 3: Active Buff Pills & Stage Milestone Toast (in-flow so they never overlap HUD) */}
+          {(hud.shieldSec > 0 || hud.tripleSec > 0 || stageBanner) && (
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              {hud.shieldSec > 0 && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#00E5FF] bg-[#070B19]/88 px-2 py-0.5 font-mono text-[10px] font-bold text-[#00E5FF] tabular-nums sm:px-2.5 sm:py-1 sm:text-xs">
+                  <Shield className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                  {hud.shieldSec}s
+                </span>
+              )}
+              {hud.tripleSec > 0 && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-[#FF4D8D] bg-[#070B19]/88 px-2 py-0.5 font-mono text-[10px] font-bold text-[#FF4D8D] tabular-nums sm:px-2.5 sm:py-1 sm:text-xs">
+                  <Zap className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                  3X {hud.tripleSec}s
+                </span>
+              )}
+              {stageBanner && (
+                <div className="inline-flex items-center gap-1.5 rounded-full border border-[#FFB703] bg-[#070B19]/92 px-3 py-1 font-display text-xs font-bold text-[#FFB703] shadow-xl sm:px-4 sm:py-1.5 sm:text-sm">
+                  <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                  <span>{stageBanner}</span>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
-
-      {/* Stage Milestone Toast */}
-      {stageBanner && (
-        <div className="pointer-events-none absolute inset-x-0 top-28 z-20 flex justify-center px-4">
-          <div className="inline-flex items-center gap-2 rounded-full border border-[#FFB703] bg-[#070B19]/92 px-4 py-1.5 font-display text-sm font-bold text-[#FFB703] shadow-xl">
-            <Sparkles className="h-4 w-4" />
-            <span>{stageBanner}</span>
-          </div>
-        </div>
-      )}
 
       {/* Ready / Game Over Modal */}
       {phase !== 'playing' && (

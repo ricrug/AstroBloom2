@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   Compass,
   FlaskConical,
@@ -595,7 +596,9 @@ const AstroViaggioShell: React.FC = () => {
         className={
           isFreeExploreTab
             ? 'relative flex-1 min-h-0 overflow-hidden'
-            : 'pb-[calc(5.25rem+var(--safe-bottom))] md:pb-12 px-safe'
+            : softFullscreen
+              ? 'pb-safe px-safe'
+              : 'pb-[calc(5.25rem+var(--safe-bottom))] md:pb-12 px-safe'
         }
       >
         {currentRoute.tab === 'planets' && (
@@ -656,38 +659,40 @@ const AstroViaggioShell: React.FC = () => {
       </main>
 
       {/* Mobile Bottom Navigation Bar: in flex flow during FreeExplore so it NEVER overlaps controls */}
-      <nav
-        aria-label="Navigazione mobile"
-        className={`z-40 shrink-0 border-t border-[#394D8F]/70 bg-[#0F1733]/96 pb-safe px-safe backdrop-blur-md md:hidden ${
-          isFreeExploreTab ? 'relative' : 'fixed inset-x-0 bottom-0'
-        }`}
-      >
-        <div
-          className={`grid grid-cols-5 items-center ${
-            isFreeExploreTab
-              ? 'h-14 [@media(max-height:500px)]:h-11'
-              : 'h-16'
+      {!softFullscreen && (
+        <nav
+          aria-label="Navigazione mobile"
+          className={`z-40 shrink-0 border-t border-[#394D8F]/70 bg-[#0F1733]/96 pb-safe px-safe backdrop-blur-md md:hidden ${
+            isFreeExploreTab ? 'relative' : 'fixed inset-x-0 bottom-0'
           }`}
         >
-          {TABS.map((tab) => {
-            const Icon = tab.icon;
-            const active = currentRoute.tab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => switchTab(tab.id)}
-                className={`flex min-h-[40px] flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition-colors ${
-                  active ? 'text-[#FFB703]' : 'text-[#B7C3E8]'
-                }`}
-              >
-                <Icon className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
-                <span className="truncate">{tab.mobileLabel}</span>
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+          <div
+            className={`grid grid-cols-5 items-center ${
+              isFreeExploreTab
+                ? 'h-14 [@media(max-height:500px)]:h-11'
+                : 'h-16'
+            }`}
+          >
+            {TABS.map((tab) => {
+              const Icon = tab.icon;
+              const active = currentRoute.tab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => switchTab(tab.id)}
+                  className={`flex min-h-[40px] flex-col items-center justify-center gap-0.5 text-[10px] font-bold transition-colors ${
+                    active ? 'text-[#FFB703]' : 'text-[#B7C3E8]'
+                  }`}
+                >
+                  <Icon className="h-4 w-4 sm:h-5 sm:w-5" aria-hidden="true" />
+                  <span className="truncate">{tab.mobileLabel}</span>
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      )}
 
       {showChibiSheet && (
         <ChibiCustomizerSheet
@@ -697,46 +702,53 @@ const AstroViaggioShell: React.FC = () => {
         />
       )}
 
-      {showIosFullscreenTip && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-4 backdrop-blur-sm sm:items-center"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="ios-fullscreen-tip-title"
-        >
-          <div className="w-full max-w-sm rounded-3xl border border-[#394D8F] bg-[#0F1733] p-5 text-[#F6F8FF] shadow-2xl">
-            <div className="flex items-start justify-between gap-3">
-              <h3
-                id="ios-fullscreen-tip-title"
-                className="font-display text-base font-bold text-[#FFB703]"
-              >
-                Schermo intero su iPhone
-              </h3>
+      {showIosFullscreenTip &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
+            className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="ios-fullscreen-tip-title"
+            onClick={() => setShowIosFullscreenTip(false)}
+          >
+            <div
+              className="max-h-[85dvh] w-full max-w-sm overflow-y-auto rounded-3xl border border-[#394D8F] bg-[#0F1733] p-5 text-[#F6F8FF] shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-3">
+                <h3
+                  id="ios-fullscreen-tip-title"
+                  className="font-display text-base font-bold text-[#FFB703]"
+                >
+                  Schermo intero su iPhone
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowIosFullscreenTip(false)}
+                  aria-label="Chiudi avviso"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#17224A] text-[#B7C3E8] hover:text-white"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <p className="mt-2 text-xs leading-relaxed text-[#B7C3E8]">
+                Su iPhone Apple blocca lo schermo intero dentro i browser{edgeOnIos ? ' (incluso Microsoft Edge)' : ''}. Ho attivato la <strong className="text-white">vista espansa</strong> nascondendo le barre superiore e inferiore dell&apos;app.
+              </p>
+              <p className="mt-2.5 text-xs leading-relaxed text-[#F6F8FF]">
+                Per nascondere anche le barre del browser, apri il link in <strong className="text-[#00E5FF]">Safari</strong>, tocca <strong className="text-[#00E5FF]">Condividi → Aggiungi alla schermata Home</strong> e avvia <strong className="text-[#2CEAA3]">AstroViaggio</strong> dall&apos;icona sulla Home.
+              </p>
               <button
                 type="button"
                 onClick={() => setShowIosFullscreenTip(false)}
-                aria-label="Chiudi avviso"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#17224A] text-[#B7C3E8] hover:text-white"
+                className="mt-4 flex min-h-[42px] w-full items-center justify-center rounded-xl bg-[#FFB703] px-4 py-2 text-sm font-bold text-[#121629] hover:bg-[#ffc633]"
               >
-                <X className="h-4 w-4" />
+                Continua in vista espansa
               </button>
             </div>
-            <p className="mt-2 text-xs leading-relaxed text-[#B7C3E8]">
-              Su iPhone Apple blocca il fullscreen automatico nei browser{edgeOnIos ? ' (incluso Microsoft Edge)' : ''}. Ho attivato la <strong className="text-white">vista espansa</strong> nascondendo la barra superiore dell&apos;app.
-            </p>
-            <p className="mt-2.5 text-xs leading-relaxed text-[#F6F8FF]">
-              Per nascondere anche le barre del browser, tocca <strong className="text-[#00E5FF]">Condividi → Aggiungi alla schermata Home</strong>{edgeOnIos ? ' (da Edge o aprendo il link in Safari)' : ''} e avvia <strong className="text-[#2CEAA3]">AstroViaggio</strong> dall&apos;icona sulla Home.
-            </p>
-            <button
-              type="button"
-              onClick={() => setShowIosFullscreenTip(false)}
-              className="mt-4 flex min-h-[42px] w-full items-center justify-center rounded-xl bg-[#FFB703] px-4 py-2 text-sm font-bold text-[#121629] hover:bg-[#ffc633]"
-            >
-              Continua in vista espansa
-            </button>
-          </div>
-        </div>
-      )}
+          </div>,
+          document.body,
+        )}
 
       {renderOrientationHint()}
       <OfflineIndicator />

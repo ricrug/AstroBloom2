@@ -1216,17 +1216,17 @@ export const SurfaceExplorationScreen: React.FC<SurfaceExplorationScreenProps> =
       </div>
 
       {/* Top-Left Return + EVA Suit Telemetry */}
-      <div className="absolute left-[calc(0.75rem+var(--safe-left))] top-[calc(0.75rem+var(--safe-top))] z-20 flex flex-col items-start gap-2">
+      <div className="absolute left-[calc(0.5rem+var(--safe-left))] top-[calc(0.5rem+var(--safe-top))] z-20 flex flex-col items-start gap-1.5 sm:left-[calc(0.75rem+var(--safe-left))] sm:top-[calc(0.75rem+var(--safe-top))] sm:gap-2">
         <button
           type="button"
           onClick={onExitExploration}
-          className="inline-flex min-h-[42px] items-center gap-2 rounded-2xl border-2 border-[#00E5FF]/75 bg-[#070B19]/84 px-3.5 py-1.5 font-mono text-xs font-bold text-[#F6F8FF] hover:bg-[#0F1733]"
+          className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl border-2 border-[#00E5FF]/75 bg-[#070B19]/84 px-2.5 py-1 font-mono text-[11px] font-bold text-[#F6F8FF] hover:bg-[#0F1733] sm:min-h-[40px] sm:gap-2 sm:rounded-2xl sm:px-3.5 sm:py-1.5 sm:text-xs [@media(max-height:500px)]:min-h-[30px] [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:text-[10px]"
         >
-          <ArrowLeft className="h-4 w-4 text-[#00E5FF]" />
+          <ArrowLeft className="h-3.5 w-3.5 text-[#00E5FF] sm:h-4 sm:w-4" />
           <span>RIENTRA</span>
-          <span className="hidden sm:inline">AL LANDER</span>
+          <span className="hidden md:inline">AL LANDER</span>
         </button>
-        <div className="pointer-events-none hidden rounded-xl border border-[#394D8F]/50 bg-[#070B19]/75 px-3 py-1.5 font-mono text-[10px] leading-snug text-[#B7C3E8] sm:block">
+        <div className="pointer-events-none hidden rounded-xl border border-[#394D8F]/50 bg-[#070B19]/75 px-3 py-1.5 font-mono text-[10px] leading-snug text-[#B7C3E8] md:block [@media(max-height:520px)]:hidden">
           <p className="font-bold text-[#00E5FF]">{env.planetName.toUpperCase()}</p>
           <p>
             GRAVITÀ: {env.gravityMs2} m/s² · TEMP: {env.avgTempCelsius}°C · QUOTA OCCHI: {eyeHeightUI}m
@@ -1238,31 +1238,31 @@ export const SurfaceExplorationScreen: React.FC<SurfaceExplorationScreenProps> =
       </div>
 
       {/* Top-Right XP Scientifici + Foto Reali + Siti da Visitare Drawer Toggle */}
-      <div className="absolute right-[calc(0.75rem+var(--safe-right))] top-[calc(0.75rem+var(--safe-top))] z-30 flex flex-col items-end gap-2">
-        <div className="inline-flex items-center gap-1.5 rounded-2xl border-2 border-[#FFB703]/80 bg-[#070B19]/84 px-3.5 py-2 font-mono text-xs font-bold text-[#FFB703] tabular-nums">
-          <Star className="h-4 w-4 fill-current" />
-          <span className="hidden sm:inline">XP SCIENTIFICI:</span>
-          <span>{savedTotalXp}</span>
-        </div>
-        <div className="flex items-center gap-1.5">
+      <div className="absolute right-[calc(0.5rem+var(--safe-right))] top-[calc(0.5rem+var(--safe-top))] z-30 flex flex-col items-end gap-1.5 sm:right-[calc(0.75rem+var(--safe-right))] sm:top-[calc(0.75rem+var(--safe-top))] sm:gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-1 sm:gap-1.5">
+          <div className="inline-flex min-h-[30px] items-center gap-1 rounded-xl border-2 border-[#FFB703]/80 bg-[#070B19]/84 px-2 py-1 font-mono text-[10px] font-bold text-[#FFB703] tabular-nums sm:min-h-[38px] sm:gap-1.5 sm:rounded-2xl sm:px-3 sm:py-1.5 sm:text-xs [@media(max-height:500px)]:min-h-[28px] [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:text-[10px]">
+            <Star className="h-3.5 w-3.5 fill-current sm:h-4 sm:w-4" />
+            <span className="hidden lg:inline">XP SCIENTIFICI:</span>
+            <span>{savedTotalXp}</span>
+          </div>
           <button
             type="button"
             onClick={() => setShowPhotoGallery(true)}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-2xl border border-[#00E5FF]/80 bg-[#070B19]/86 px-3 py-1.5 font-mono text-[11px] font-bold text-[#F6F8FF] hover:bg-[#0F1733]"
+            className="inline-flex min-h-[30px] items-center gap-1 rounded-xl border border-[#00E5FF]/80 bg-[#070B19]/86 px-2 py-1 font-mono text-[10px] font-bold text-[#F6F8FF] hover:bg-[#0F1733] sm:min-h-[38px] sm:gap-1.5 sm:rounded-2xl sm:px-3 sm:py-1.5 sm:text-[11px] [@media(max-height:500px)]:min-h-[28px] [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:text-[10px]"
           >
-            <Camera className="h-3.5 w-3.5 text-[#00E5FF]" />
+            <Camera className="h-3 w-3 text-[#00E5FF] sm:h-3.5 sm:w-3.5" />
             <span>FOTO ({photos.length})</span>
           </button>
           <button
             type="button"
             onClick={() => setShowSitesDrawer((v) => !v)}
-            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-2xl border px-3 py-1.5 font-mono text-[11px] font-bold transition-colors ${
+            className={`inline-flex min-h-[30px] items-center gap-1 rounded-xl border px-2 py-1 font-mono text-[10px] font-bold transition-colors sm:min-h-[38px] sm:gap-1.5 sm:rounded-2xl sm:px-3 sm:py-1.5 sm:text-[11px] [@media(max-height:500px)]:min-h-[28px] [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:text-[10px] ${
               showSitesDrawer
                 ? 'border-[#2CEAA3] bg-[#2CEAA3] text-[#070B19]'
                 : 'border-[#2CEAA3]/75 bg-[#070B19]/86 text-[#2CEAA3] hover:bg-[#0F1733]'
             }`}
           >
-            <ListChecks className="h-3.5 w-3.5" />
+            <ListChecks className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
             <span>
               SITI ({completedSitesCount}/{totalSitesCount})
             </span>
@@ -1271,7 +1271,7 @@ export const SurfaceExplorationScreen: React.FC<SurfaceExplorationScreenProps> =
 
         {/* Collapsible Right-Side Sites & Samples Drawer (completely clear of center & bottom controls) */}
         {showSitesDrawer && (
-          <div className="mt-0.5 flex max-h-[calc(100dvh-16rem)] w-64 flex-col overflow-hidden rounded-2xl border border-[#2CEAA3]/70 bg-[#070B19]/92 shadow-2xl backdrop-blur-md">
+          <div className="mt-0.5 flex max-h-[calc(100dvh-7.5rem)] w-56 flex-col overflow-hidden rounded-2xl border border-[#2CEAA3]/70 bg-[#070B19]/94 shadow-2xl backdrop-blur-md sm:max-h-[calc(100dvh-13rem)] sm:w-64">
             <div className="flex items-center justify-between border-b border-[#394D8F]/60 px-3 py-2">
               <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#2CEAA3]">
                 Siti & Campioni su {env.planetName}
@@ -1502,14 +1502,14 @@ export const SurfaceExplorationScreen: React.FC<SurfaceExplorationScreenProps> =
         )}
       </div>
 
-      {/* Off-Screen Edge Waypoint Indicators (right marker hides when drawer is open) */}
+      {/* Off-Screen Edge Waypoint Indicators (positioned above bottom pads so they never collide) */}
       {edgeMarkers
         .filter((m) => m.side === 'left')
         .slice(0, 1)
         .map((m) => (
           <div
             key={m.id}
-            className="pointer-events-none absolute left-3 top-1/2 z-20 -translate-y-1/2 rounded-xl border border-[#FFB703]/70 bg-[#070B19]/85 px-2.5 py-1 font-mono text-[11px] font-bold text-[#FFB703]"
+            className="pointer-events-none absolute left-[calc(0.5rem+var(--safe-left))] top-[42%] z-20 -translate-y-1/2 rounded-lg border border-[#FFB703]/70 bg-[#070B19]/85 px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#FFB703] sm:left-3 sm:rounded-xl sm:px-2.5 sm:py-1 sm:text-[11px]"
           >
             ◀ {m.label} · {m.dist}m
           </div>
@@ -1521,14 +1521,14 @@ export const SurfaceExplorationScreen: React.FC<SurfaceExplorationScreenProps> =
           .map((m) => (
             <div
               key={m.id}
-              className="pointer-events-none absolute right-3 top-1/2 z-20 -translate-y-1/2 rounded-xl border border-[#2CEAA3]/70 bg-[#070B19]/85 px-2.5 py-1 font-mono text-[11px] font-bold text-[#2CEAA3]"
+              className="pointer-events-none absolute right-[calc(0.5rem+var(--safe-right))] top-[42%] z-20 -translate-y-1/2 rounded-lg border border-[#2CEAA3]/70 bg-[#070B19]/85 px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#2CEAA3] sm:right-3 sm:rounded-xl sm:px-2.5 sm:py-1 sm:text-[11px]"
             >
               {m.label} · {m.dist}m ▶
             </div>
           ))}
 
       {/* Bottom-Center Non-Overlapping Command & Motion Telemetry Stack */}
-      <div className="pointer-events-none absolute bottom-[calc(0.75rem+var(--safe-bottom))] left-1/2 z-20 flex max-w-[calc(100vw-13rem)] -translate-x-1/2 flex-col items-center gap-2 sm:max-w-[calc(100vw-16rem)]">
+      <div className="pointer-events-none absolute bottom-[calc(0.5rem+var(--safe-bottom))] left-1/2 z-20 flex max-w-[calc(100vw-11rem)] -translate-x-1/2 flex-col items-center gap-1.5 sm:bottom-[calc(0.75rem+var(--safe-bottom))] sm:max-w-[calc(100vw-16rem)] sm:gap-2">
         {nearbyPrompt && (
           <button
             type="button"
@@ -1544,29 +1544,29 @@ export const SurfaceExplorationScreen: React.FC<SurfaceExplorationScreenProps> =
                 if (found) collectSample(found);
               }
             }}
-            className={`pointer-events-auto flex min-h-[46px] items-center gap-2 rounded-2xl px-4 py-2 text-xs font-bold shadow-2xl whitespace-nowrap sm:px-5 sm:text-sm ${
+            className={`pointer-events-auto flex min-h-[34px] max-w-full items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] font-bold shadow-2xl sm:min-h-[44px] sm:gap-2 sm:rounded-2xl sm:px-5 sm:py-2 sm:text-sm [@media(max-height:500px)]:min-h-[32px] [@media(max-height:500px)]:px-2.5 [@media(max-height:500px)]:text-[11px] ${
               nearbyPrompt.type === 'lander'
                 ? 'border-2 border-[#FFF8D6] bg-gradient-to-r from-[#00E5FF] to-[#2CEAA3] text-[#070B19] hover:brightness-110'
                 : 'bg-[#2CEAA3] text-[#121629] hover:bg-[#49f0b2]'
             }`}
           >
             {nearbyPrompt.type === 'lander' ? (
-              <Rocket className="h-4 w-4 shrink-0" />
+              <Rocket className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
             ) : nearbyPrompt.type === 'poi' ? (
-              <MapPin className="h-4 w-4 shrink-0" />
+              <MapPin className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
             ) : (
-              <FlaskConical className="h-4 w-4 shrink-0" />
+              <FlaskConical className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
             )}
-            <span className="truncate max-w-[230px] sm:max-w-xs">
+            <span className="truncate">
               {nearbyPrompt.type === 'lander'
-                ? 'Sali la scaletta · Rientra nel Lander'
+                ? 'Rientra nel Lander'
                 : `${nearbyPrompt.type === 'poi' ? 'Ispeziona: ' : 'Raccogli: '}${nearbyPrompt.label}`}
             </span>
           </button>
         )}
 
         <div
-          className={`hidden items-center gap-3 rounded-xl border bg-[#070B19]/82 px-3.5 py-1.5 font-mono text-[10px] tabular-nums backdrop-blur-sm sm:flex ${
+          className={`hidden items-center gap-3 rounded-xl border bg-[#070B19]/82 px-3 py-1 font-mono text-[10px] tabular-nums backdrop-blur-sm md:flex [@media(max-height:480px)]:hidden ${
             motionUI.airborne
               ? 'border-[#FFB703]/80 text-[#FFB703]'
               : 'border-[#394D8F]/70 text-[#B7C3E8]'
@@ -1591,12 +1591,12 @@ export const SurfaceExplorationScreen: React.FC<SurfaceExplorationScreenProps> =
       </div>
 
       {/* Bottom-Left Floating CLOCHE / D-PAD Movement Controller */}
-      <div className="absolute bottom-[calc(0.75rem+var(--safe-bottom))] left-[calc(0.75rem+var(--safe-left))] z-20 flex flex-col items-center gap-1.5 sm:gap-2">
-        <div className="flex gap-1.5">
+      <div className="absolute bottom-[calc(0.5rem+var(--safe-bottom))] left-[calc(0.5rem+var(--safe-left))] z-20 flex flex-col items-center gap-1 sm:bottom-[calc(0.75rem+var(--safe-bottom))] sm:left-[calc(0.75rem+var(--safe-left))] sm:gap-1.5">
+        <div className="flex gap-1">
           <button
             type="button"
             onClick={() => setControlMode('cloche')}
-            className={`min-h-[28px] rounded-xl px-3 text-[10px] font-bold ${
+            className={`min-h-[22px] rounded-lg px-2 text-[9px] font-bold sm:min-h-[26px] sm:rounded-xl sm:px-3 sm:text-[10px] [@media(max-height:500px)]:min-h-[20px] [@media(max-height:500px)]:text-[8px] ${
               controlMode === 'cloche' ? 'bg-[#00E5FF] text-[#121629]' : 'bg-[#070B19]/80 text-[#B7C3E8]'
             }`}
           >
@@ -1605,7 +1605,7 @@ export const SurfaceExplorationScreen: React.FC<SurfaceExplorationScreenProps> =
           <button
             type="button"
             onClick={() => setControlMode('dpad')}
-            className={`min-h-[28px] rounded-xl px-3 text-[10px] font-bold ${
+            className={`min-h-[22px] rounded-lg px-2 text-[9px] font-bold sm:min-h-[26px] sm:rounded-xl sm:px-3 sm:text-[10px] [@media(max-height:500px)]:min-h-[20px] [@media(max-height:500px)]:text-[8px] ${
               controlMode === 'dpad' ? 'bg-[#00E5FF] text-[#121629]' : 'bg-[#070B19]/80 text-[#B7C3E8]'
             }`}
           >
@@ -1635,18 +1635,20 @@ export const SurfaceExplorationScreen: React.FC<SurfaceExplorationScreenProps> =
                 e.currentTarget.releasePointerCapture(e.pointerId);
               }
             }}
-            className="relative flex h-28 w-28 touch-none items-center justify-center rounded-full border-2 border-[#00E5FF]/75 bg-[#0A1128]/85 shadow-xl"
+            className="relative flex h-[74px] w-[74px] touch-none items-center justify-center rounded-full border-2 border-[#00E5FF]/75 bg-[#0A1128]/85 shadow-xl sm:h-24 sm:w-24 [@media(max-height:500px)]:h-[68px] [@media(max-height:500px)]:w-[68px]"
           >
-            <div className="pointer-events-none h-14 w-14 rounded-full border border-[#394D8F]/60" />
+            <div className="pointer-events-none h-9 w-9 rounded-full border border-[#394D8F]/60 sm:h-12 sm:w-12 [@media(max-height:500px)]:h-8 [@media(max-height:500px)]:w-8" />
             <div
-              className="pointer-events-none absolute h-10 w-10 rounded-full border-2 border-[#FFF8D6] bg-gradient-to-br from-[#FFB703] to-[#FB8500] shadow-lg"
+              className="pointer-events-none absolute h-7 w-7 rounded-full border-2 border-[#FFF8D6] bg-gradient-to-br from-[#FFB703] to-[#FB8500] shadow-lg sm:h-9 sm:w-9 [@media(max-height:500px)]:h-6 [@media(max-height:500px)]:w-6"
               style={{
-                transform: `translate(${stickUI.x * 32}px, ${stickUI.y * 32}px)`,
+                left: `${50 + stickUI.x * 30}%`,
+                top: `${50 + stickUI.y * 30}%`,
+                transform: 'translate(-50%, -50%)',
               }}
             />
           </div>
         ) : (
-          <div className="grid w-32 grid-cols-3 gap-1.5 rounded-2xl border border-[#00E5FF]/60 bg-[#070B19]/85 p-2">
+          <div className="grid w-24 grid-cols-3 gap-1 rounded-xl border border-[#00E5FF]/60 bg-[#070B19]/85 p-1.5 sm:w-30 sm:gap-1.5 sm:rounded-2xl sm:p-2 [@media(max-height:500px)]:w-22 [@media(max-height:500px)]:p-1">
             <div />
             <button
               type="button"
@@ -1654,7 +1656,7 @@ export const SurfaceExplorationScreen: React.FC<SurfaceExplorationScreenProps> =
               onPointerUp={() => (playerRef.current.joyY = 0)}
               onPointerLeave={() => (playerRef.current.joyY = 0)}
               onPointerCancel={() => (playerRef.current.joyY = 0)}
-              className="flex h-9 items-center justify-center rounded-xl bg-[#17224A] font-bold text-[#00E5FF] active:bg-[#00E5FF] active:text-[#121629]"
+              className="flex h-6 items-center justify-center rounded-lg bg-[#17224A] text-[10px] font-bold text-[#00E5FF] active:bg-[#00E5FF] active:text-[#121629] sm:h-8 sm:rounded-xl sm:text-xs [@media(max-height:500px)]:h-6"
             >
               ▲
             </button>
@@ -1665,7 +1667,7 @@ export const SurfaceExplorationScreen: React.FC<SurfaceExplorationScreenProps> =
               onPointerUp={() => (playerRef.current.joyX = 0)}
               onPointerLeave={() => (playerRef.current.joyX = 0)}
               onPointerCancel={() => (playerRef.current.joyX = 0)}
-              className="flex h-9 items-center justify-center rounded-xl bg-[#17224A] font-bold text-[#00E5FF] active:bg-[#00E5FF] active:text-[#121629]"
+              className="flex h-6 items-center justify-center rounded-lg bg-[#17224A] text-[10px] font-bold text-[#00E5FF] active:bg-[#00E5FF] active:text-[#121629] sm:h-8 sm:rounded-xl sm:text-xs [@media(max-height:500px)]:h-6"
             >
               ◀
             </button>
@@ -1676,7 +1678,7 @@ export const SurfaceExplorationScreen: React.FC<SurfaceExplorationScreenProps> =
               onPointerUp={() => (playerRef.current.joyX = 0)}
               onPointerLeave={() => (playerRef.current.joyX = 0)}
               onPointerCancel={() => (playerRef.current.joyX = 0)}
-              className="flex h-9 items-center justify-center rounded-xl bg-[#17224A] font-bold text-[#00E5FF] active:bg-[#00E5FF] active:text-[#121629]"
+              className="flex h-6 items-center justify-center rounded-lg bg-[#17224A] text-[10px] font-bold text-[#00E5FF] active:bg-[#00E5FF] active:text-[#121629] sm:h-8 sm:rounded-xl sm:text-xs [@media(max-height:500px)]:h-6"
             >
               ▶
             </button>
@@ -1687,7 +1689,7 @@ export const SurfaceExplorationScreen: React.FC<SurfaceExplorationScreenProps> =
               onPointerUp={() => (playerRef.current.joyY = 0)}
               onPointerLeave={() => (playerRef.current.joyY = 0)}
               onPointerCancel={() => (playerRef.current.joyY = 0)}
-              className="flex h-9 items-center justify-center rounded-xl bg-[#17224A] font-bold text-[#00E5FF] active:bg-[#00E5FF] active:text-[#121629]"
+              className="flex h-6 items-center justify-center rounded-lg bg-[#17224A] text-[10px] font-bold text-[#00E5FF] active:bg-[#00E5FF] active:text-[#121629] sm:h-8 sm:rounded-xl sm:text-xs [@media(max-height:500px)]:h-6"
             >
               ▼
             </button>
@@ -1709,14 +1711,14 @@ export const SurfaceExplorationScreen: React.FC<SurfaceExplorationScreenProps> =
             triggerEvaJump();
           }
         }}
-        className={`absolute bottom-[calc(1rem+var(--safe-bottom))] right-[calc(1rem+var(--safe-right))] z-20 flex h-18 w-18 flex-col items-center justify-center rounded-full shadow-2xl transition-all active:scale-95 sm:h-20 sm:w-20 ${
+        className={`absolute bottom-[calc(0.65rem+var(--safe-bottom))] right-[calc(0.65rem+var(--safe-right))] z-20 flex h-14 w-14 flex-col items-center justify-center rounded-full shadow-2xl transition-all active:scale-95 sm:bottom-[calc(1rem+var(--safe-bottom))] sm:right-[calc(1rem+var(--safe-right))] sm:h-18 sm:w-18 [@media(max-height:500px)]:h-13 [@media(max-height:500px)]:w-13 ${
           motionUI.airborne
             ? 'border-2 border-[#FFB703] bg-[#070B19]/90 text-[#FFB703]'
             : 'bg-[#FFB703] text-[#121629]'
         }`}
       >
-        <ArrowUp className="h-6 w-6" />
-        <span className="font-mono text-[11px] font-bold tabular-nums">
+        <ArrowUp className="h-4 w-4 sm:h-6 sm:w-6" />
+        <span className="font-mono text-[9px] font-bold tabular-nums sm:text-[11px]">
           {motionUI.airborne ? `${motionUI.altitudeM.toFixed(1)}m` : 'SALTO'}
         </span>
       </button>

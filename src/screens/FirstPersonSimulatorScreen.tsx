@@ -777,11 +777,14 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
           ctx.restore();
 
           // 6. Holographic Center Flight HUD (Pitch Ladder + Roll + SPD/HDG)
+          const compactHud = Math.min(w, h) < 460 || w < 620;
+          const hudScale = compactHud ? 0.74 : 1;
           const cx = w * 0.5;
-          const cy = h * 0.46;
+          const cy = h * (compactHud ? 0.52 : 0.46);
 
           ctx.save();
           ctx.translate(cx, cy);
+          ctx.scale(hudScale, hudScale);
           ctx.rotate(-rollRad);
 
           ctx.strokeStyle = 'rgba(0, 229, 255, 0.62)';
@@ -789,7 +792,7 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
           ctx.font = '700 10px "Space Mono", monospace';
           for (let deg = -30; deg <= 30; deg += 10) {
             const py = -(deg - pitchDeg) * 3.1;
-            if (Math.abs(py) > 68) continue;
+            if (Math.abs(py) > (compactHud ? 46 : 68)) continue;
             const halfW = deg === 0 ? 54 : 30;
             ctx.lineWidth = deg === 0 ? 2 : 1.2;
             ctx.beginPath();
@@ -805,15 +808,19 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
           }
           ctx.restore();
 
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.scale(hudScale, hudScale);
+
           // Fixed Center Reticle Ring & Boresight Dot
           ctx.strokeStyle = '#00E5FF';
           ctx.lineWidth = 1.8;
           ctx.beginPath();
-          ctx.arc(cx, cy, 24, 0, Math.PI * 2);
+          ctx.arc(0, 0, 24, 0, Math.PI * 2);
           ctx.stroke();
           ctx.fillStyle = '#FFB703';
           ctx.beginPath();
-          ctx.arc(cx, cy, 3.5, 0, Math.PI * 2);
+          ctx.arc(0, 0, 3.5, 0, Math.PI * 2);
           ctx.fill();
 
           // Left SPD Box & Right HDG/PIT Box
@@ -821,33 +828,33 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
           ctx.strokeStyle = 'rgba(0, 229, 255, 0.72)';
           ctx.lineWidth = 1.2;
           ctx.beginPath();
-          ctx.roundRect(cx - 108, cy - 22, 70, 40, 8);
+          ctx.roundRect(-108, -22, 70, 40, 8);
           ctx.fill();
           ctx.stroke();
           ctx.beginPath();
-          ctx.roundRect(cx + 38, cy - 22, 74, 40, 8);
+          ctx.roundRect(38, -22, 74, 40, 8);
           ctx.fill();
           ctx.stroke();
 
           ctx.font = '700 11px "Space Mono", monospace';
           ctx.fillStyle = '#F6F8FF';
           ctx.textAlign = 'center';
-          ctx.fillText(`SPD ${Math.round(speedMag * 3.8)}`, cx - 73, cy - 4);
+          ctx.fillText(`SPD ${Math.round(speedMag * 3.8)}`, -73, -4);
           ctx.fillStyle = '#00E5FF';
           ctx.font = '400 9px "Space Mono", monospace';
-          ctx.fillText('x100 KM/S', cx - 73, cy + 10);
+          ctx.fillText('x100 KM/S', -73, 10);
 
           ctx.font = '700 11px "Space Mono", monospace';
           ctx.fillStyle = '#F6F8FF';
-          ctx.fillText(`HDG ${headingDeg}°`, cx + 75, cy - 4);
+          ctx.fillText(`HDG ${headingDeg}°`, 75, -4);
           ctx.fillStyle = '#00E5FF';
           ctx.font = '400 9px "Space Mono", monospace';
-          ctx.fillText(`PIT ${pitchDeg}°`, cx + 75, cy + 10);
+          ctx.fillText(`PIT ${pitchDeg}°`, 75, 10);
 
           // Mode Tag beneath reticle
           ctx.fillStyle = 'rgba(7, 11, 25, 0.72)';
           ctx.beginPath();
-          ctx.roundRect(cx - 104, cy + 36, 208, 22, 6);
+          ctx.roundRect(-104, 34, 208, 22, 6);
           ctx.fill();
           ctx.stroke();
           ctx.font = '700 10px "Space Mono", monospace';
@@ -858,22 +865,25 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
               : warpRef.current
                 ? 'PROPULSIONE WARP ATTIVA'
                 : 'MODALITÀ MANUALE · ATT RCS',
-            cx,
-            cy + 51
+            0,
+            49
           );
+          ctx.restore();
 
-          // Top Compass Tape
-          const tapeW = 180;
-          ctx.strokeStyle = 'rgba(0, 229, 255, 0.55)';
-          ctx.lineWidth = 1.5;
-          ctx.beginPath();
-          ctx.moveTo(cx - tapeW * 0.5, 16);
-          ctx.lineTo(cx + tapeW * 0.5, 16);
-          ctx.stroke();
-          ctx.fillStyle = '#FFB703';
-          ctx.beginPath();
-          ctx.arc(cx, 16, 3, 0, Math.PI * 2);
-          ctx.fill();
+          // Top Compass Tape (only on taller viewports to keep top clear on mobile)
+          if (!compactHud) {
+            const tapeW = 180;
+            ctx.strokeStyle = 'rgba(0, 229, 255, 0.55)';
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            ctx.moveTo(cx - tapeW * 0.5, 16);
+            ctx.lineTo(cx + tapeW * 0.5, 16);
+            ctx.stroke();
+            ctx.fillStyle = '#FFB703';
+            ctx.beginPath();
+            ctx.arc(cx, 16, 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
 
           ctx.restore();
         }
@@ -965,53 +975,55 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
       />
 
       {/* Top Overlay Bar */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col gap-2 p-2.5 pt-safe px-safe sm:p-3">
-        <div className="flex flex-wrap items-start justify-between gap-2">
-          <div className="pointer-events-auto flex flex-wrap items-center gap-2">
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col gap-1 p-1.5 pt-safe px-safe sm:gap-1.5 sm:p-2.5 [@media(max-height:500px)]:gap-1 [@media(max-height:500px)]:p-1.5">
+        <div className="flex items-center justify-between gap-1.5 sm:gap-2">
+          <div className="pointer-events-auto flex min-w-0 items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={onExitSimulator}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-2xl bg-[#E11D48] px-3.5 py-1.5 text-xs font-bold text-white shadow-lg hover:bg-[#f43f5e]"
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-xl bg-[#E11D48] px-2.5 text-[11px] font-bold text-white shadow-lg hover:bg-[#f43f5e] sm:h-10 sm:gap-1.5 sm:rounded-2xl sm:px-3.5 sm:text-xs [@media(max-height:500px)]:h-7 [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:text-[10px]"
             >
-              <ArrowLeft className="h-4 w-4" />
+              <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               <span>Esci</span>
             </button>
 
-            {/* Hull & Proximity Telemetry Card */}
+            {/* Compact Hull & Proximity Telemetry Card */}
             <div
-              className={`rounded-2xl border bg-[#070B19]/82 px-3.5 py-2 font-mono text-[11px] leading-tight transition-colors ${
+              className={`min-w-0 rounded-xl border bg-[#070B19]/82 px-2 py-1 font-mono text-[9px] leading-tight transition-colors sm:rounded-2xl sm:px-3 sm:py-1.5 sm:text-[11px] [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:py-0.5 [@media(max-height:500px)]:text-[9px] ${
                 telemetry.approachingId
                   ? 'border-[#2CEAA3] shadow-[0_0_18px_rgba(44,234,163,0.22)]'
                   : 'border-[#00E5FF]/60'
               }`}
             >
-              <p className="font-bold text-[#FFB703]">
-                PROPULSIONE: {telemetry.speedKms.toLocaleString('it-IT')} km/s
+              <p className="truncate font-bold text-[#FFB703]">
+                {telemetry.speedKms.toLocaleString('it-IT')} km/s
+                <span className="hidden sm:inline"> · Scafo {telemetry.hullTempC}°C</span>
               </p>
               {telemetry.approachingId ? (
-                <p className="font-bold text-[#2CEAA3]">
-                  ★ IN AVVICINAMENTO: {telemetry.approachingName} ({telemetry.approachingKmK.toLocaleString('it-IT')} mila km)
+                <p className="truncate font-bold text-[#2CEAA3]">
+                  ★ {telemetry.approachingName} ({telemetry.approachingKmK.toLocaleString('it-IT')}k km)
                 </p>
               ) : (
-                <p className="text-[#F6F8FF]">
-                  Prossimità: {telemetry.nearestName} ({telemetry.nearestKmK.toLocaleString('it-IT')} mila km)
+                <p className="truncate text-[#F6F8FF]">
+                  {telemetry.nearestName} ({telemetry.nearestKmK.toLocaleString('it-IT')}k km)
                 </p>
               )}
-              <p className="text-[#00E5FF]">
+              <p className="hidden text-[#00E5FF] md:block [@media(max-height:520px)]:hidden">
                 Scafo: {telemetry.hullTempC} °C [{telemetry.hullStatus}]
               </p>
             </div>
           </div>
 
           {/* Top-Right Flight Toggles */}
-          <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
+          <div className="pointer-events-auto flex shrink-0 items-center gap-1 sm:gap-1.5">
             <button
               type="button"
               onClick={onOpenAsteroidDodge}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-2xl border border-[#FF4D8D] bg-[#FF4D8D] px-3 py-1.5 text-xs font-bold text-white"
+              aria-label="Scansa Asteroidi"
+              className="inline-flex h-8 items-center gap-1 rounded-xl border border-[#FF4D8D] bg-[#FF4D8D] px-2 text-[10px] font-bold text-white sm:h-9 sm:rounded-2xl sm:px-3 sm:text-xs [@media(max-height:500px)]:h-7 [@media(max-height:500px)]:px-2"
             >
               <Rocket className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Scansa Asteroidi</span>
+              <span className="hidden lg:inline">Scansa Asteroidi</span>
             </button>
             <button
               type="button"
@@ -1019,7 +1031,7 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
                 setOrbitMode((m) => (m === 'sim' ? 'real' : m === 'real' ? 'paused' : 'sim'))
               }
               title="Cambia velocità orbite: Simulata, Reale 1× o Pausa"
-              className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-2xl border px-3 py-1.5 text-xs font-bold transition-colors ${
+              className={`inline-flex h-8 items-center gap-1 rounded-xl border px-2 text-[10px] font-bold transition-colors sm:h-9 sm:rounded-2xl sm:px-3 sm:text-xs [@media(max-height:500px)]:h-7 [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:text-[10px] ${
                 orbitMode === 'real'
                   ? 'border-[#2CEAA3] bg-[#2CEAA3] text-[#070B19]'
                   : orbitMode === 'paused'
@@ -1028,22 +1040,22 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
               }`}
             >
               {orbitMode === 'paused' ? (
-                <Play className="h-3.5 w-3.5" />
+                <Play className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
               ) : (
-                <Pause className="h-3.5 w-3.5" />
+                <Pause className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
               )}
               <span>
                 {orbitMode === 'real'
-                  ? '1× Reale'
+                  ? '1×'
                   : orbitMode === 'paused'
                     ? 'Pausa'
-                    : 'Orbite: Sim'}
+                    : 'Sim'}
               </span>
             </button>
             <button
               type="button"
               onClick={() => setPitchArcade((v) => !v)}
-              className="hidden min-h-[38px] items-center gap-1.5 rounded-2xl border border-[#00E5FF]/60 bg-[#070B19]/82 px-3 py-1.5 text-xs font-bold text-[#00E5FF] sm:inline-flex"
+              className="hidden h-9 items-center gap-1.5 rounded-2xl border border-[#00E5FF]/60 bg-[#070B19]/82 px-3 text-xs font-bold text-[#00E5FF] lg:inline-flex [@media(max-height:520px)]:hidden"
             >
               <Compass className="h-3.5 w-3.5" />
               <span>Pitch: {pitchArcade ? 'Arcade' : 'Sim'}</span>
@@ -1051,16 +1063,17 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
             <button
               type="button"
               onClick={levelHorizon}
-              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-2xl border border-[#FFB703]/70 bg-[#070B19]/82 px-3 py-1.5 text-xs font-bold text-[#FFB703]"
+              aria-label="Livella orizzonte"
+              className="inline-flex h-8 items-center gap-1 rounded-xl border border-[#FFB703]/70 bg-[#070B19]/82 px-2 text-[10px] font-bold text-[#FFB703] sm:h-9 sm:rounded-2xl sm:px-3 sm:text-xs [@media(max-height:500px)]:h-7 [@media(max-height:500px)]:px-2"
             >
               <Sparkles className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Orizzonte</span>
+              <span className="hidden lg:inline">Orizzonte</span>
             </button>
           </div>
         </div>
 
-        {/* Mobile/Tablet Planet Auto-Nav Ribbon (visible below lg where bottom strip hides) */}
-        <div className="pointer-events-auto flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar lg:hidden">
+        {/* Mobile/Landscape Planet Auto-Nav Ribbon (visible below lg OR on short screens where bottom strip hides) */}
+        <div className="pointer-events-auto flex gap-1 overflow-x-auto pb-0.5 no-scrollbar lg:hidden [@media(max-height:540px)]:flex">
           {CELESTIAL_BODIES.map((b) => {
             const isApproaching = b.id === telemetry.approachingId;
             const isTarget = b.id === targetId;
@@ -1069,7 +1082,7 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
                 key={b.id}
                 type="button"
                 onClick={() => jumpToPlanetFocus(b.id, true)}
-                className={`min-h-[30px] shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap transition-colors ${
+                className={`min-h-[24px] shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold whitespace-nowrap transition-colors sm:min-h-[28px] sm:px-2.5 sm:text-[11px] [@media(max-height:500px)]:min-h-[22px] [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:text-[10px] ${
                   isApproaching
                     ? 'border-[#2CEAA3] bg-[#2CEAA3] text-[#070B19] shadow-[0_0_12px_rgba(44,234,163,0.45)]'
                     : isTarget
@@ -1082,52 +1095,49 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
             );
           })}
         </div>
+
+        {/* In-Flow Compact Approach Quick Banner (never collides with top bar or bottom pads) */}
+        {telemetry.approachingId && (
+          <div className="pointer-events-auto mx-auto flex w-full max-w-xs items-center justify-between gap-2 rounded-xl border border-[#2CEAA3] bg-[#070B19]/90 px-2.5 py-1 shadow-[0_0_18px_rgba(44,234,163,0.28)] lg:hidden [@media(max-height:540px)]:flex">
+            <div className="min-w-0">
+              <p className="truncate font-mono text-[9px] font-bold uppercase tracking-wider text-[#2CEAA3]">
+                ★ {telemetry.approachingName} · {telemetry.approachingKmK.toLocaleString('it-IT')}k km
+              </p>
+            </div>
+            {telemetry.canLandTarget ? (
+              <button
+                type="button"
+                onClick={() => onOpenLandingSimulator(telemetry.landTargetId)}
+                className="inline-flex min-h-[26px] shrink-0 items-center gap-1 rounded-lg bg-[#2CEAA3] px-2 py-0.5 text-[10px] font-bold text-[#070B19]"
+              >
+                <PlaneLanding className="h-3 w-3" />
+                <span>Atterra</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onOpenPlanetDetail(telemetry.approachingId!)}
+                className="inline-flex min-h-[26px] shrink-0 items-center rounded-lg border border-[#2CEAA3]/70 bg-[#0F1733] px-2 py-0.5 text-[10px] font-bold text-[#2CEAA3]"
+              >
+                Scheda
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
-      {/* Mobile/Tablet Floating Approach Quick Banner */}
-      {telemetry.approachingId && (
-        <div className="pointer-events-auto absolute inset-x-3 top-36 z-20 flex items-center justify-between gap-2 rounded-2xl border border-[#2CEAA3] bg-[#070B19]/88 px-3 py-2 shadow-[0_0_20px_rgba(44,234,163,0.28)] md:hidden">
-          <div className="min-w-0">
-            <p className="font-mono text-[10px] font-bold uppercase tracking-wider text-[#2CEAA3]">
-              ★ Pianeta in avvicinamento
-            </p>
-            <p className="truncate text-xs font-bold text-[#F6F8FF]">
-              {telemetry.approachingName} · {telemetry.approachingKmK.toLocaleString('it-IT')} mila km
-            </p>
-          </div>
-          {telemetry.canLandTarget ? (
-            <button
-              type="button"
-              onClick={() => onOpenLandingSimulator(telemetry.landTargetId)}
-              className="inline-flex min-h-[34px] shrink-0 items-center gap-1 rounded-xl bg-[#2CEAA3] px-2.5 py-1 text-[11px] font-bold text-[#070B19]"
-            >
-              <PlaneLanding className="h-3.5 w-3.5" />
-              <span>Atterra</span>
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => onOpenPlanetDetail(telemetry.approachingId!)}
-              className="inline-flex min-h-[34px] shrink-0 items-center rounded-xl border border-[#2CEAA3]/70 bg-[#0F1733] px-2.5 py-1 text-[11px] font-bold text-[#2CEAA3]"
-            >
-              Scheda
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* Right Co-Pilot SpaceBloom Telemetry Dialogue */}
+      {/* Right Co-Pilot SpaceBloom Telemetry Dialogue (only on large, tall viewports so it never overlaps controls) */}
       <div
-        className={`pointer-events-none absolute right-3 top-24 z-20 hidden w-64 rounded-2xl border bg-[#0F1733]/82 p-3 transition-colors md:block ${
+        className={`pointer-events-none absolute right-3 top-20 z-20 hidden w-60 rounded-2xl border bg-[#0F1733]/82 p-2.5 transition-colors lg:block [@media(max-height:540px)]:hidden ${
           telemetry.approachingId
             ? 'border-[#2CEAA3] shadow-[0_0_20px_rgba(44,234,163,0.24)]'
             : 'border-[#00E5FF]/60'
         }`}
       >
-        <div className="flex items-center gap-2.5">
-          <ChibiAvatar profile={chibiProfile} expression={ChibiExpression.ROCKET} size={36} />
+        <div className="flex items-center gap-2">
+          <ChibiAvatar profile={chibiProfile} expression={ChibiExpression.ROCKET} size={34} />
           <div className="min-w-0">
-            <p className="font-mono text-[11px] font-bold text-[#FFB703]">
+            <p className="font-mono text-[10px] font-bold text-[#FFB703]">
               CO-PILOTA {chibiProfile.name.toUpperCase()}
             </p>
             {telemetry.approachingId && (
@@ -1137,28 +1147,28 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
             )}
           </div>
         </div>
-        <p className="mt-2 rounded-xl border border-[#394D8F]/60 bg-[#070B19]/80 p-2.5 text-xs leading-relaxed text-[#F6F8FF]">
+        <p className="mt-1.5 rounded-xl border border-[#394D8F]/60 bg-[#070B19]/80 p-2 text-[11px] leading-relaxed text-[#F6F8FF]">
           {telemetry.dialogue}
         </p>
         {telemetry.canLandTarget && (
           <button
             type="button"
             onClick={() => onOpenLandingSimulator(telemetry.landTargetId)}
-            className="pointer-events-auto mt-2 flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#2CEAA3] px-3 py-1.5 text-xs font-bold text-[#121629] hover:bg-[#4ef2b6]"
+            className="pointer-events-auto mt-1.5 flex min-h-[34px] w-full items-center justify-center gap-1.5 rounded-xl bg-[#2CEAA3] px-3 py-1 text-xs font-bold text-[#121629] hover:bg-[#4ef2b6]"
           >
-            <PlaneLanding className="h-4 w-4" />
+            <PlaneLanding className="h-3.5 w-3.5" />
             <span>Atterra su {telemetry.landTargetName}</span>
           </button>
         )}
       </div>
 
       {/* Bottom-Left Floating Cloche / D-Pad Control Console */}
-      <div className="absolute bottom-[calc(0.75rem+var(--safe-bottom))] left-[calc(0.75rem+var(--safe-left))] z-20 w-[144px] rounded-2xl border border-[#00E5FF]/70 bg-[#070B19]/84 p-2 sm:w-40 sm:p-2.5">
+      <div className="absolute bottom-[calc(0.45rem+var(--safe-bottom))] left-[calc(0.45rem+var(--safe-left))] z-20 w-[114px] rounded-2xl border border-[#00E5FF]/70 bg-[#070B19]/84 p-1.5 sm:bottom-[calc(0.75rem+var(--safe-bottom))] sm:left-[calc(0.75rem+var(--safe-left))] sm:w-36 sm:p-2 [@media(max-height:500px)]:w-[110px] [@media(max-height:500px)]:p-1.5">
         <div className="grid grid-cols-2 gap-1">
           <button
             type="button"
             onClick={() => setControlMode('cloche')}
-            className={`min-h-[28px] rounded-lg text-[10px] font-bold ${
+            className={`min-h-[22px] rounded-md text-[9px] font-bold sm:min-h-[26px] sm:rounded-lg sm:text-[10px] [@media(max-height:500px)]:min-h-[20px] [@media(max-height:500px)]:text-[8px] ${
               controlMode === 'cloche' ? 'bg-[#00E5FF] text-[#121629]' : 'bg-[#17224A] text-[#B7C3E8]'
             }`}
           >
@@ -1167,7 +1177,7 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
           <button
             type="button"
             onClick={() => setControlMode('dpad')}
-            className={`min-h-[28px] rounded-lg text-[10px] font-bold ${
+            className={`min-h-[22px] rounded-md text-[9px] font-bold sm:min-h-[26px] sm:rounded-lg sm:text-[10px] [@media(max-height:500px)]:min-h-[20px] [@media(max-height:500px)]:text-[8px] ${
               controlMode === 'dpad' ? 'bg-[#00E5FF] text-[#121629]' : 'bg-[#17224A] text-[#B7C3E8]'
             }`}
           >
@@ -1192,18 +1202,20 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
               }
             }}
             onPointerCancel={resetStick}
-            className="relative mx-auto mt-2.5 flex h-24 w-24 touch-none items-center justify-center rounded-full border-2 border-[#00E5FF]/75 bg-[#0A1128]"
+            className="relative mx-auto mt-1.5 flex h-16 w-16 touch-none items-center justify-center rounded-full border-2 border-[#00E5FF]/75 bg-[#0A1128] sm:mt-2 sm:h-22 sm:w-22 [@media(max-height:500px)]:mt-1 [@media(max-height:500px)]:h-14 [@media(max-height:500px)]:w-14"
           >
-            <div className="pointer-events-none h-12 w-12 rounded-full border border-[#394D8F]/60" />
+            <div className="pointer-events-none h-8 w-8 rounded-full border border-[#394D8F]/60 sm:h-11 sm:w-11 [@media(max-height:500px)]:h-7 [@media(max-height:500px)]:w-7" />
             <div
-              className="pointer-events-none absolute h-8 w-8 rounded-full border-2 border-[#FFF8D6] bg-gradient-to-br from-[#FFB703] to-[#FB8500] shadow-lg"
+              className="pointer-events-none absolute h-6 w-6 rounded-full border-2 border-[#FFF8D6] bg-gradient-to-br from-[#FFB703] to-[#FB8500] shadow-lg sm:h-8 sm:w-8 [@media(max-height:500px)]:h-5 [@media(max-height:500px)]:w-5"
               style={{
-                transform: `translate(${stickUI.x * 28}px, ${stickUI.y * 28}px)`,
+                left: `${50 + stickUI.x * 30}%`,
+                top: `${50 + stickUI.y * 30}%`,
+                transform: 'translate(-50%, -50%)',
               }}
             />
           </div>
         ) : (
-          <div className="mt-2.5 grid grid-cols-3 gap-1">
+          <div className="mt-1.5 grid grid-cols-3 gap-1 sm:mt-2 [@media(max-height:500px)]:mt-1">
             <div />
             <button
               type="button"
@@ -1211,7 +1223,7 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
               onPointerUp={() => (shipRef.current.stickY = 0)}
               onPointerLeave={() => (shipRef.current.stickY = 0)}
               onPointerCancel={() => (shipRef.current.stickY = 0)}
-              className="flex h-8 items-center justify-center rounded-lg bg-[#17224A] text-xs font-bold text-[#00E5FF] active:bg-[#00E5FF] active:text-[#121629]"
+              className="flex h-6 items-center justify-center rounded-md bg-[#17224A] text-[10px] font-bold text-[#00E5FF] active:bg-[#00E5FF] active:text-[#121629] sm:h-8 sm:rounded-lg sm:text-xs [@media(max-height:500px)]:h-6"
             >
               ▲
             </button>
@@ -1222,14 +1234,14 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
               onPointerUp={() => (shipRef.current.stickX = 0)}
               onPointerLeave={() => (shipRef.current.stickX = 0)}
               onPointerCancel={() => (shipRef.current.stickX = 0)}
-              className="flex h-8 items-center justify-center rounded-lg bg-[#17224A] text-xs font-bold text-[#00E5FF] active:bg-[#00E5FF] active:text-[#121629]"
+              className="flex h-6 items-center justify-center rounded-md bg-[#17224A] text-[10px] font-bold text-[#00E5FF] active:bg-[#00E5FF] active:text-[#121629] sm:h-8 sm:rounded-lg sm:text-xs [@media(max-height:500px)]:h-6"
             >
               ◀
             </button>
             <button
               type="button"
               onClick={levelHorizon}
-              className="flex h-8 items-center justify-center rounded-lg bg-[#FFB703]/20 text-[10px] font-bold text-[#FFB703]"
+              className="flex h-6 items-center justify-center rounded-md bg-[#FFB703]/20 text-[9px] font-bold text-[#FFB703] sm:h-8 sm:rounded-lg sm:text-[10px] [@media(max-height:500px)]:h-6"
             >
               ●
             </button>
@@ -1239,7 +1251,7 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
               onPointerUp={() => (shipRef.current.stickX = 0)}
               onPointerLeave={() => (shipRef.current.stickX = 0)}
               onPointerCancel={() => (shipRef.current.stickX = 0)}
-              className="flex h-8 items-center justify-center rounded-lg bg-[#17224A] text-xs font-bold text-[#00E5FF] active:bg-[#00E5FF] active:text-[#121629]"
+              className="flex h-6 items-center justify-center rounded-md bg-[#17224A] text-[10px] font-bold text-[#00E5FF] active:bg-[#00E5FF] active:text-[#121629] sm:h-8 sm:rounded-lg sm:text-xs [@media(max-height:500px)]:h-6"
             >
               ▶
             </button>
@@ -1250,7 +1262,7 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
               onPointerUp={() => (shipRef.current.stickY = 0)}
               onPointerLeave={() => (shipRef.current.stickY = 0)}
               onPointerCancel={() => (shipRef.current.stickY = 0)}
-              className="flex h-8 items-center justify-center rounded-lg bg-[#17224A] text-xs font-bold text-[#00E5FF] active:bg-[#00E5FF] active:text-[#121629]"
+              className="flex h-6 items-center justify-center rounded-md bg-[#17224A] text-[10px] font-bold text-[#00E5FF] active:bg-[#00E5FF] active:text-[#121629] sm:h-8 sm:rounded-lg sm:text-xs [@media(max-height:500px)]:h-6"
             >
               ▼
             </button>
@@ -1258,32 +1270,32 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
           </div>
         )}
 
-        <p className="mt-1.5 text-center font-mono text-[10px] text-[#00E5FF] tabular-nums">
+        <p className="mt-1 hidden text-center font-mono text-[9px] text-[#00E5FF] tabular-nums sm:block [@media(max-height:500px)]:hidden">
           {stickUI.x < -0.05 ? `SX ${Math.round(-stickUI.x * 100)}%` : stickUI.x > 0.05 ? `DX ${Math.round(stickUI.x * 100)}%` : 'C 0%'} ·{' '}
           {stickUI.y < -0.05 ? `SU ${Math.round(-stickUI.y * 100)}%` : stickUI.y > 0.05 ? `GIÙ ${Math.round(stickUI.y * 100)}%` : '0%'}
         </p>
 
-        <div className="mt-1.5 grid grid-cols-2 gap-1">
+        <div className="mt-1 grid grid-cols-2 gap-1 sm:mt-1.5">
           <button
             type="button"
             onClick={() => setPitchArcade((v) => !v)}
-            className="min-h-[26px] rounded-lg border border-[#00E5FF]/50 bg-[#0F1733] text-[9px] font-bold text-[#00E5FF]"
+            className="min-h-[22px] rounded-md border border-[#00E5FF]/50 bg-[#0F1733] text-[8px] font-bold text-[#00E5FF] sm:min-h-[24px] sm:rounded-lg sm:text-[9px]"
           >
             {pitchArcade ? 'ARCADE' : 'SIM'}
           </button>
           <button
             type="button"
             onClick={() => setFineSens((v) => !v)}
-            className="min-h-[26px] rounded-lg border border-[#00E5FF]/50 bg-[#0F1733] text-[9px] font-bold text-[#00E5FF]"
+            className="min-h-[22px] rounded-md border border-[#00E5FF]/50 bg-[#0F1733] text-[8px] font-bold text-[#00E5FF] sm:min-h-[24px] sm:rounded-lg sm:text-[9px]"
           >
-            SENS: {fineSens ? 'FINE' : 'ALTA'}
+            {fineSens ? 'FINE' : 'ALTA'}
           </button>
         </div>
       </div>
 
-      {/* Bottom-Center Floating Planet Selector Strip (Desktop / Wide Landscape) */}
+      {/* Bottom-Center Floating Planet Selector Strip (Desktop / Wide & Tall Landscape only) */}
       <div
-        className={`absolute bottom-[calc(0.75rem+var(--safe-bottom))] left-44 right-48 z-20 hidden rounded-2xl border bg-[#070B19]/84 px-3 py-2 transition-colors lg:block ${
+        className={`absolute bottom-[calc(0.75rem+var(--safe-bottom))] left-44 right-48 z-20 hidden rounded-2xl border bg-[#070B19]/84 px-3 py-2 transition-colors lg:block [@media(max-height:540px)]:hidden ${
           telemetry.approachingId ? 'border-[#2CEAA3]/80' : 'border-[#00E5FF]/60'
         }`}
       >
@@ -1353,12 +1365,12 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
       </div>
 
       {/* Bottom-Right Floating Engine / Throttle / STOP / WARP Console */}
-      <div className="absolute bottom-[calc(0.75rem+var(--safe-bottom))] right-[calc(0.75rem+var(--safe-right))] z-20 w-[158px] rounded-2xl border border-[#FFB703]/75 bg-[#070B19]/86 p-2 sm:w-44 sm:p-2.5">
+      <div className="absolute bottom-[calc(0.45rem+var(--safe-bottom))] right-[calc(0.45rem+var(--safe-right))] z-20 w-[124px] rounded-2xl border border-[#FFB703]/75 bg-[#070B19]/86 p-1.5 sm:bottom-[calc(0.75rem+var(--safe-bottom))] sm:right-[calc(0.75rem+var(--safe-right))] sm:w-40 sm:p-2 [@media(max-height:500px)]:w-[120px] [@media(max-height:500px)]:p-1.5">
         <div className="flex items-center gap-1">
           <button
             type="button"
             onClick={levelHorizon}
-            className="min-h-[28px] flex-1 rounded-lg border border-[#FFB703]/60 bg-[#17224A] text-[10px] font-bold text-[#FFB703]"
+            className="min-h-[22px] flex-1 rounded-md border border-[#FFB703]/60 bg-[#17224A] text-[8px] font-bold text-[#FFB703] sm:min-h-[26px] sm:rounded-lg sm:text-[10px] [@media(max-height:500px)]:min-h-[20px] [@media(max-height:500px)]:text-[8px]"
           >
             LIVELLA
           </button>
@@ -1369,9 +1381,9 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
             onPointerUp={() => (shipRef.current.rollCmd = 0)}
             onPointerLeave={() => (shipRef.current.rollCmd = 0)}
             onPointerCancel={() => (shipRef.current.rollCmd = 0)}
-            className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#00E5FF]/60 bg-[#17224A] text-[#00E5FF]"
+            className="flex h-6 w-6 items-center justify-center rounded-md border border-[#00E5FF]/60 bg-[#17224A] text-[#00E5FF] sm:h-7 sm:w-7 sm:rounded-lg [@media(max-height:500px)]:h-5 [@media(max-height:500px)]:w-5"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
+            <RotateCcw className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
           </button>
           <button
             type="button"
@@ -1380,13 +1392,13 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
             onPointerUp={() => (shipRef.current.rollCmd = 0)}
             onPointerLeave={() => (shipRef.current.rollCmd = 0)}
             onPointerCancel={() => (shipRef.current.rollCmd = 0)}
-            className="flex h-7 w-7 items-center justify-center rounded-lg border border-[#00E5FF]/60 bg-[#17224A] text-[#00E5FF]"
+            className="flex h-6 w-6 items-center justify-center rounded-md border border-[#00E5FF]/60 bg-[#17224A] text-[#00E5FF] sm:h-7 sm:w-7 sm:rounded-lg [@media(max-height:500px)]:h-5 [@media(max-height:500px)]:w-5"
           >
-            <RotateCw className="h-3.5 w-3.5" />
+            <RotateCw className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
           </button>
         </div>
 
-        <div className="mt-2 grid grid-cols-12 gap-2">
+        <div className="mt-1.5 grid grid-cols-12 gap-1.5 sm:mt-2 sm:gap-2 [@media(max-height:500px)]:mt-1">
           {/* Vertical Analog Throttle Track */}
           <div
             onPointerDown={(e) => {
@@ -1406,27 +1418,27 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
             onPointerCancel={() => {
               shipRef.current.dragThrottle = false;
             }}
-            className="relative col-span-5 flex h-24 touch-none flex-col justify-between rounded-xl border border-[#FF4D8D]/70 bg-[#0F1733] p-1 font-mono text-[8px] text-[#B7C3E8]"
+            className="relative col-span-5 flex h-16 touch-none flex-col justify-between rounded-lg border border-[#FF4D8D]/70 bg-[#0F1733] p-1 font-mono text-[7px] text-[#B7C3E8] sm:h-22 sm:rounded-xl sm:text-[8px] [@media(max-height:500px)]:h-14"
           >
             <span className="text-right text-[#FF4D8D]">MAX</span>
             <span className="text-right text-[#00E5FF]">0</span>
             <span className="text-right text-[#FFB703]">REV</span>
             <div
-              className="pointer-events-none absolute inset-x-1 h-4 rounded-md border border-[#00E5FF] bg-[#00E5FF]/35"
+              className="pointer-events-none absolute inset-x-0.5 h-3.5 rounded border border-[#00E5FF] bg-[#00E5FF]/35 sm:inset-x-1 sm:h-4 sm:rounded-md"
               style={{
-                top: `${Math.max(4, Math.min(80, (1 - (throttleUI + 0.5) / 1.5) * 80))}%`,
+                top: `${Math.max(4, Math.min(78, (1 - (throttleUI + 0.5) / 1.5) * 78))}%`,
               }}
             />
           </div>
 
           {/* STOP & WARP Buttons */}
-          <div className="col-span-7 flex flex-col gap-1.5">
+          <div className="col-span-7 flex flex-col gap-1 sm:gap-1.5">
             <button
               type="button"
               onClick={emergencyStop}
-              className="flex flex-1 items-center justify-center gap-1 rounded-xl bg-[#E11D48] text-xs font-bold text-white shadow active:scale-95"
+              className="flex flex-1 items-center justify-center gap-1 rounded-lg bg-[#E11D48] text-[10px] font-bold text-white shadow active:scale-95 sm:rounded-xl sm:text-xs"
             >
-              <OctagonX className="h-4 w-4" />
+              <OctagonX className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
               <span>STOP</span>
             </button>
             <button
@@ -1435,19 +1447,19 @@ export const FirstPersonSimulatorScreen: React.FC<FirstPersonSimulatorScreenProp
                 void triggerHaptic('medium');
                 setWarpActive((v) => !v);
               }}
-              className={`flex flex-1 items-center justify-center gap-1 rounded-xl border text-xs font-bold transition-colors ${
+              className={`flex flex-1 items-center justify-center gap-1 rounded-lg border text-[10px] font-bold transition-colors sm:rounded-xl sm:text-xs ${
                 warpActive
                   ? 'border-[#00E5FF] bg-[#6366F1] text-white shadow-lg'
                   : 'border-[#6366F1] bg-[#252668] text-[#C7D2FE]'
               }`}
             >
-              <Zap className="h-4 w-4 text-[#FF4D8D]" />
+              <Zap className="h-3.5 w-3.5 text-[#FF4D8D] sm:h-4 sm:w-4" />
               <span>WARP</span>
             </button>
           </div>
         </div>
 
-        <p className="mt-1.5 text-center font-mono text-[10px] font-bold text-[#FFB703] tabular-nums">
+        <p className="mt-1 text-center font-mono text-[9px] font-bold text-[#FFB703] tabular-nums sm:mt-1.5 sm:text-[10px]">
           {warpActive
             ? 'WARP 240%'
             : Math.abs(throttleUI) < 0.04

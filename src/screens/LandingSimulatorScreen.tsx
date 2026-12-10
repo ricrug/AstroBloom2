@@ -747,49 +747,49 @@ export const LandingSimulatorScreen: React.FC<LandingSimulatorScreenProps> = ({
   return (
     <div className="flex h-[100dvh] w-screen flex-col overflow-hidden bg-[#070B19] text-[#F6F8FF] pt-safe pb-safe select-none">
       {/* Top Aerospace Header + 3 Telemetry Readout Cards */}
-      <header className="z-20 border-b border-[#394D8F]/70 bg-[#0B1228] px-3 py-1.5 px-safe sm:px-4 sm:py-2 [@media(max-height:500px)]:py-1">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5 min-w-0">
+      <header className="z-20 border-b border-[#394D8F]/70 bg-[#0B1228] px-2 py-1 px-safe sm:px-4 sm:py-2 [@media(max-height:520px)]:py-1">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={onBack}
               aria-label="Torna indietro"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#394D8F] bg-[#17224A] text-[#00E5FF] hover:bg-[#202F63]"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#394D8F] bg-[#17224A] text-[#00E5FF] hover:bg-[#202F63] sm:h-10 sm:w-10"
             >
               <ArrowLeft className="h-4 w-4" />
             </button>
             <div className="min-w-0">
-              <h1 className="truncate font-display text-sm font-bold text-[#F6F8FF] sm:text-base">
+              <h1 className="truncate font-display text-xs font-bold text-[#F6F8FF] sm:text-base">
                 {isGasGiant ? `Stazione su ${body.name}` : `Atterraggio su ${body.name}`}
               </h1>
-              <p className="truncate font-mono text-[10px] text-[#B7C3E8] sm:text-[11px]">
-                Gravità: {gRatio}x Terra · Velocità sicura ≤ {safeVerticalSpeed} m/s
+              <p className="truncate font-mono text-[9px] text-[#B7C3E8] sm:text-[11px]">
+                Gravità {gRatio}x · Sicura ≤ {safeVerticalSpeed} m/s
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex items-center gap-1 sm:gap-2">
             {/* QUOTA */}
-            <div className="rounded-xl border border-[#394D8F]/80 bg-[#121C3E] px-2.5 py-1 text-center font-mono min-w-[68px]">
-              <p className="text-[9px] text-[#B7C3E8]">QUOTA</p>
-              <p className="text-xs font-bold tabular-nums text-[#F6F8FF] sm:text-sm">
+            <div className="min-w-[52px] rounded-lg border border-[#394D8F]/80 bg-[#121C3E] px-1.5 py-0.5 text-center font-mono sm:min-w-[68px] sm:rounded-xl sm:px-2.5 sm:py-1">
+              <p className="text-[8px] text-[#B7C3E8] sm:text-[9px]">QUOTA</p>
+              <p className="text-[11px] font-bold tabular-nums text-[#F6F8FF] sm:text-sm">
                 {hud.altitude}m
               </p>
             </div>
             {/* DISCESA */}
-            <div className="rounded-xl border border-[#394D8F]/80 bg-[#121C3E] px-2.5 py-1 text-center font-mono min-w-[74px]">
-              <p className="text-[9px] text-[#B7C3E8]">DISCESA</p>
-              <p className={`text-xs font-bold tabular-nums sm:text-sm ${speedStatus}`}>
+            <div className="min-w-[58px] rounded-lg border border-[#394D8F]/80 bg-[#121C3E] px-1.5 py-0.5 text-center font-mono sm:min-w-[74px] sm:rounded-xl sm:px-2.5 sm:py-1">
+              <p className="text-[8px] text-[#B7C3E8] sm:text-[9px]">DISCESA</p>
+              <p className={`text-[11px] font-bold tabular-nums sm:text-sm ${speedStatus}`}>
                 {descentAbs.toFixed(0)} m/s
               </p>
             </div>
             {/* CARBURANTE */}
-            <div className="rounded-xl border border-[#394D8F]/80 bg-[#121C3E] px-2.5 py-1 font-mono min-w-[76px]">
-              <div className="flex items-center justify-between text-[9px] text-[#B7C3E8]">
+            <div className="min-w-[60px] rounded-lg border border-[#394D8F]/80 bg-[#121C3E] px-1.5 py-0.5 font-mono sm:min-w-[76px] sm:rounded-xl sm:px-2.5 sm:py-1">
+              <div className="flex items-center justify-between text-[8px] text-[#B7C3E8] sm:text-[9px]">
                 <span>CARB.</span>
                 <span className="font-bold text-[#FFB703]">{hud.fuel}%</span>
               </div>
-              <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[#070B19]">
+              <div className="mt-0.5 h-1.5 w-full overflow-hidden rounded-full bg-[#070B19] sm:mt-1">
                 <div
                   className="h-full rounded-full transition-all"
                   style={{
@@ -803,9 +803,9 @@ export const LandingSimulatorScreen: React.FC<LandingSimulatorScreenProps> = ({
               type="button"
               onClick={resetSim}
               aria-label="Riprova discesa"
-              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#394D8F] bg-[#17224A] text-[#FFB703] hover:bg-[#202F63]"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#394D8F] bg-[#17224A] text-[#FFB703] hover:bg-[#202F63] sm:h-10 sm:w-10"
             >
-              <RotateCcw className="h-4 w-4" />
+              <RotateCcw className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </button>
           </div>
         </div>
@@ -816,19 +816,21 @@ export const LandingSimulatorScreen: React.FC<LandingSimulatorScreenProps> = ({
         <canvas ref={canvasRef} className="block h-full w-full" />
 
         {/* SpaceBloom Pilot Tip Banner */}
-        <div className="pointer-events-none absolute inset-x-3 top-2.5 z-10 flex justify-center">
-          <div className="flex items-center gap-2 rounded-2xl border border-[#FFB703]/45 bg-[#070B19]/82 px-3 py-1.5 text-xs text-[#FFF9E8] shadow-lg">
-            <ChibiAvatar
-              profile={chibiProfile}
-              expression={ChibiExpression.ROCKET}
-              size={28}
-              showBadge={false}
-            />
+        <div className="pointer-events-none absolute inset-x-2 top-1.5 z-10 flex justify-center sm:inset-x-3 sm:top-2.5">
+          <div className="flex items-center gap-1.5 rounded-xl border border-[#FFB703]/45 bg-[#070B19]/82 px-2.5 py-1 text-[10px] leading-snug text-[#FFF9E8] shadow-lg sm:gap-2 sm:rounded-2xl sm:px-3 sm:py-1.5 sm:text-xs">
+            <div className="hidden shrink-0 sm:block [@media(max-height:540px)]:hidden">
+              <ChibiAvatar
+                profile={chibiProfile}
+                expression={ChibiExpression.ROCKET}
+                size={26}
+                showBadge={false}
+              />
+            </div>
             <span className="font-semibold">
               {isGasGiant
-                ? `Non c'è terreno solido su ${body.name}: atterra sulla piattaforma fluttuante!`
+                ? `Atterra sulla piattaforma fluttuante di ${body.name}!`
                 : hud.onPad
-                  ? `Allineato al fascio! Dosando la leva freno scendi sotto ${safeVerticalSpeed} m/s.`
+                  ? `Allineato! Usa la leva freno per scendere sotto ${safeVerticalSpeed} m/s.`
                   : `Allinea il lander sul fascio ciano e tieni l'Orizzonte dritto!`}
             </span>
           </div>
@@ -900,15 +902,15 @@ export const LandingSimulatorScreen: React.FC<LandingSimulatorScreenProps> = ({
       </div>
 
       {/* Bottom Aerospace Descent Console (CONSOLE DISCESA) */}
-      <footer className="z-20 border-t-2 border-[#394D8F] bg-[#0B1228] px-3 py-2 px-safe sm:px-5 sm:py-2.5 [@media(max-height:500px)]:py-1.5">
-        <div className="mx-auto grid max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-2 sm:gap-5">
+      <footer className="z-20 border-t-2 border-[#394D8F] bg-[#0B1228] px-2 py-1.5 px-safe sm:px-5 sm:py-2.5 [@media(max-height:540px)]:py-1">
+        <div className="mx-auto grid max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-1.5 sm:gap-5">
           {/* LEFT: CLOCHE | D-PAD Attitude Control */}
-          <div className="flex flex-col items-center gap-1">
-            <div className="inline-flex rounded-lg border border-[#394D8F] bg-[#121C3E] p-0.5 font-mono text-[10px] font-bold">
+          <div className="flex min-w-0 flex-col items-center gap-1">
+            <div className="inline-flex rounded-lg border border-[#394D8F] bg-[#121C3E] p-0.5 font-mono text-[8px] font-bold sm:text-[10px]">
               <button
                 type="button"
                 onClick={() => setSteeringMode('cloche')}
-                className={`rounded-md px-2 py-0.5 ${
+                className={`rounded-md px-1.5 py-0.5 sm:px-2 ${
                   steeringMode === 'cloche'
                     ? 'bg-[#00E5FF] text-[#070B19]'
                     : 'text-[#B7C3E8]'
@@ -919,7 +921,7 @@ export const LandingSimulatorScreen: React.FC<LandingSimulatorScreenProps> = ({
               <button
                 type="button"
                 onClick={() => setSteeringMode('dpad')}
-                className={`rounded-md px-2 py-0.5 ${
+                className={`rounded-md px-1.5 py-0.5 sm:px-2 ${
                   steeringMode === 'dpad'
                     ? 'bg-[#00E5FF] text-[#070B19]'
                     : 'text-[#B7C3E8]'
@@ -952,21 +954,21 @@ export const LandingSimulatorScreen: React.FC<LandingSimulatorScreenProps> = ({
                 }}
                 onPointerCancel={resetCloche}
                 onLostPointerCapture={resetCloche}
-                className="relative flex h-22 w-22 touch-none items-center justify-center rounded-full border-2 border-[#394D8F] bg-[#070B19] shadow-inner sm:h-28 sm:w-28 [@media(max-height:500px)]:h-20 [@media(max-height:500px)]:w-20"
+                className="relative flex h-16 w-16 touch-none items-center justify-center rounded-full border-2 border-[#394D8F] bg-[#070B19] shadow-inner sm:h-26 sm:w-26 [@media(max-height:540px)]:h-15 [@media(max-height:540px)]:w-15"
               >
-                <div className="pointer-events-none h-11 w-11 rounded-full border border-dashed border-[#00E5FF]/35" />
-                <div className="pointer-events-none absolute inset-x-3 top-1/2 h-px bg-[#394D8F]/50" />
+                <div className="pointer-events-none h-8 w-8 rounded-full border border-dashed border-[#00E5FF]/35 sm:h-11 sm:w-11" />
+                <div className="pointer-events-none absolute inset-x-2 top-1/2 h-px bg-[#394D8F]/50 sm:inset-x-3" />
                 <div
                   style={{
                     transform: `translate(${clocheKnob.x}px, ${clocheKnob.y}px)`,
                   }}
-                  className="pointer-events-none flex h-10 w-10 items-center justify-center rounded-full border-2 border-[#00E5FF] bg-[#17224A] shadow-[0_0_16px_rgba(0,229,255,0.45)] sm:h-11 sm:w-11"
+                  className="pointer-events-none flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#00E5FF] bg-[#17224A] shadow-[0_0_14px_rgba(0,229,255,0.45)] sm:h-11 sm:w-11"
                 >
-                  <div className="h-3 w-3 rounded-full bg-[#00E5FF]" />
+                  <div className="h-2.5 w-2.5 rounded-full bg-[#00E5FF] sm:h-3 sm:w-3" />
                 </div>
               </div>
             ) : (
-              <div className="flex h-24 items-center gap-2 sm:h-28">
+              <div className="flex h-16 items-center gap-1.5 sm:h-26 sm:gap-2 [@media(max-height:540px)]:h-15">
                 <button
                   type="button"
                   onPointerDown={() => {
@@ -978,7 +980,7 @@ export const LandingSimulatorScreen: React.FC<LandingSimulatorScreenProps> = ({
                   onPointerLeave={() => {
                     simRef.current.rcsLeft = false;
                   }}
-                  className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-[#394D8F] bg-[#17224A] font-mono text-lg font-bold text-[#00E5FF] active:bg-[#00E5FF] active:text-[#070B19]"
+                  className="flex h-12 w-10 items-center justify-center rounded-xl border-2 border-[#394D8F] bg-[#17224A] font-mono text-sm font-bold text-[#00E5FF] active:bg-[#00E5FF] active:text-[#070B19] sm:h-16 sm:w-16 sm:rounded-2xl sm:text-lg"
                 >
                   ◀
                 </button>
@@ -993,7 +995,7 @@ export const LandingSimulatorScreen: React.FC<LandingSimulatorScreenProps> = ({
                   onPointerLeave={() => {
                     simRef.current.rcsRight = false;
                   }}
-                  className="flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-[#394D8F] bg-[#17224A] font-mono text-lg font-bold text-[#00E5FF] active:bg-[#00E5FF] active:text-[#070B19]"
+                  className="flex h-12 w-10 items-center justify-center rounded-xl border-2 border-[#394D8F] bg-[#17224A] font-mono text-sm font-bold text-[#00E5FF] active:bg-[#00E5FF] active:text-[#070B19] sm:h-16 sm:w-16 sm:rounded-2xl sm:text-lg"
                 >
                   ▶
                 </button>
@@ -1002,13 +1004,14 @@ export const LandingSimulatorScreen: React.FC<LandingSimulatorScreenProps> = ({
           </div>
 
           {/* CENTER: Real-Time Artificial Horizon Instrument + RCS Nudges */}
-          <div className="flex flex-col items-center gap-1.5">
-            <span className="font-mono text-[10px] font-bold tracking-wider text-[#00E5FF]">
-              ORIZZONTE · {tiltLabel}
+          <div className="flex flex-col items-center gap-1 sm:gap-1.5">
+            <span className="font-mono text-[8px] font-bold tracking-wider text-[#00E5FF] sm:text-[10px]">
+              <span className="sm:hidden">{tiltLabel}</span>
+              <span className="hidden sm:inline">ORIZZONTE · {tiltLabel}</span>
             </span>
 
             {/* Attitude Indicator Sphere */}
-            <div className="relative h-20 w-20 overflow-hidden rounded-full border-2 border-[#394D8F] bg-[#070B19] shadow-inner sm:h-24 sm:w-24">
+            <div className="relative h-14 w-14 overflow-hidden rounded-full border-2 border-[#394D8F] bg-[#070B19] shadow-inner sm:h-24 sm:w-24 [@media(max-height:540px)]:h-13 [@media(max-height:540px)]:w-13">
               <div
                 className="absolute -inset-6 transition-transform duration-75"
                 style={{ transform: `rotate(${-hud.tiltDeg}deg)` }}
@@ -1020,14 +1023,14 @@ export const LandingSimulatorScreen: React.FC<LandingSimulatorScreenProps> = ({
               {/* Fixed Center Wings Reference */}
               <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                 <div className="flex items-center gap-1">
-                  <div className="h-0.5 w-5 bg-[#FFB703]" />
-                  <div className="h-2 w-2 rounded-full border border-[#FFB703] bg-[#070B19]" />
-                  <div className="h-0.5 w-5 bg-[#FFB703]" />
+                  <div className="h-0.5 w-3.5 bg-[#FFB703] sm:w-5" />
+                  <div className="h-1.5 w-1.5 rounded-full border border-[#FFB703] bg-[#070B19] sm:h-2 sm:w-2" />
+                  <div className="h-0.5 w-3.5 bg-[#FFB703] sm:w-5" />
                 </div>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1 sm:gap-1.5">
               <button
                 type="button"
                 onPointerDown={() => {
@@ -1039,12 +1042,12 @@ export const LandingSimulatorScreen: React.FC<LandingSimulatorScreenProps> = ({
                 onPointerLeave={() => {
                   simRef.current.rcsLeft = false;
                 }}
-                className="rounded-lg border border-[#394D8F] bg-[#17224A] px-2 py-1 font-mono text-[10px] font-bold text-[#B7C3E8] active:bg-[#00E5FF] active:text-[#070B19]"
+                className="rounded-md border border-[#394D8F] bg-[#17224A] px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#B7C3E8] active:bg-[#00E5FF] active:text-[#070B19] sm:rounded-lg sm:px-2 sm:py-1 sm:text-[10px]"
               >
                 ◀ RCS
               </button>
               <span
-                className={`rounded-lg border border-[#394D8F]/70 bg-[#070B19] px-2 py-1 font-mono text-[10px] font-bold tabular-nums ${speedStatus}`}
+                className={`hidden rounded-lg border border-[#394D8F]/70 bg-[#070B19] px-2 py-1 font-mono text-[10px] font-bold tabular-nums sm:inline-block ${speedStatus}`}
               >
                 {descentAbs.toFixed(0)} m/s
               </span>
@@ -1059,7 +1062,7 @@ export const LandingSimulatorScreen: React.FC<LandingSimulatorScreenProps> = ({
                 onPointerLeave={() => {
                   simRef.current.rcsRight = false;
                 }}
-                className="rounded-lg border border-[#394D8F] bg-[#17224A] px-2 py-1 font-mono text-[10px] font-bold text-[#B7C3E8] active:bg-[#00E5FF] active:text-[#070B19]"
+                className="rounded-md border border-[#394D8F] bg-[#17224A] px-1.5 py-0.5 font-mono text-[9px] font-bold text-[#B7C3E8] active:bg-[#00E5FF] active:text-[#070B19] sm:rounded-lg sm:px-2 sm:py-1 sm:text-[10px]"
               >
                 RCS ▶
               </button>
@@ -1067,12 +1070,12 @@ export const LandingSimulatorScreen: React.FC<LandingSimulatorScreenProps> = ({
           </div>
 
           {/* RIGHT: Analog Vertical Spring Brake Lever (LEVA FRENO A MOLLA) */}
-          <div className="flex flex-col items-center gap-1.5">
-            <span className="font-mono text-[10px] font-bold tracking-wider text-[#FFB703]">
-              LEVA FRENO · {hud.throttle}%
+          <div className="flex min-w-0 flex-col items-center gap-1 sm:gap-1.5">
+            <span className="font-mono text-[8px] font-bold tracking-wider text-[#FFB703] sm:text-[10px]">
+              FRENO · {hud.throttle}%
             </span>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2">
               {/* Vertical Analog Track */}
               <div
                 ref={leverRef}
@@ -1097,16 +1100,16 @@ export const LandingSimulatorScreen: React.FC<LandingSimulatorScreenProps> = ({
                 }}
                 onPointerCancel={resetLever}
                 onLostPointerCapture={resetLever}
-                className="relative flex h-22 w-16 touch-none flex-col items-center justify-end overflow-hidden rounded-2xl border-2 border-[#394D8F] bg-[#070B19] p-1 sm:h-28 sm:w-20 [@media(max-height:500px)]:h-20"
+                className="relative flex h-16 w-12 touch-none flex-col items-center justify-end overflow-hidden rounded-xl border-2 border-[#394D8F] bg-[#070B19] p-1 sm:h-26 sm:w-20 sm:rounded-2xl [@media(max-height:540px)]:h-15 [@media(max-height:540px)]:w-12"
               >
                 {/* Live thrust fill bar */}
                 <div
-                  className="pointer-events-none absolute inset-x-1 bottom-1 rounded-xl bg-gradient-to-t from-[#00E5FF]/35 via-[#FFB703]/60 to-[#FF4D8D]/85 transition-all duration-75"
+                  className="pointer-events-none absolute inset-x-1 bottom-1 rounded-lg bg-gradient-to-t from-[#00E5FF]/35 via-[#FFB703]/60 to-[#FF4D8D]/85 transition-all duration-75 sm:rounded-xl"
                   style={{ height: `${Math.max(6, Math.max(leverPct, hud.throttle))}%` }}
                 />
 
                 {/* Scale ticks */}
-                <div className="pointer-events-none absolute inset-y-2 right-1.5 flex flex-col justify-between font-mono text-[8px] text-[#B7C3E8]/70">
+                <div className="pointer-events-none absolute inset-y-1.5 right-1 flex flex-col justify-between font-mono text-[7px] text-[#B7C3E8]/70 sm:inset-y-2 sm:right-1.5 sm:text-[8px]">
                   <span>100</span>
                   <span>50</span>
                   <span>0</span>
@@ -1117,9 +1120,9 @@ export const LandingSimulatorScreen: React.FC<LandingSimulatorScreenProps> = ({
                   style={{
                     bottom: `${Math.max(4, Math.min(72, Math.max(leverPct, hud.throttle) * 0.72))}%`,
                   }}
-                  className="pointer-events-none absolute inset-x-1.5 flex h-7 items-center justify-center rounded-xl border-2 border-[#FFB703] bg-[#1F2D5C] shadow-lg"
+                  className="pointer-events-none absolute inset-x-1 flex h-5 items-center justify-center rounded-lg border-2 border-[#FFB703] bg-[#1F2D5C] shadow-lg sm:inset-x-1.5 sm:h-7 sm:rounded-xl"
                 >
-                  <Flame className="h-3.5 w-3.5 text-[#FFB703]" />
+                  <Flame className="h-3 w-3 text-[#FFB703] sm:h-3.5 sm:w-3.5" />
                 </div>
               </div>
 
@@ -1136,7 +1139,7 @@ export const LandingSimulatorScreen: React.FC<LandingSimulatorScreenProps> = ({
                 onPointerLeave={() => {
                   simRef.current.keyThrust = false;
                 }}
-                className="hidden h-24 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-[#FFB703] bg-[#FFB703] px-3 font-mono text-[10px] font-bold text-[#121629] shadow-lg active:scale-95 active:bg-[#FB8500] sm:flex sm:h-28"
+                className="hidden h-24 flex-col items-center justify-center gap-1 rounded-2xl border-2 border-[#FFB703] bg-[#FFB703] px-3 font-mono text-[10px] font-bold text-[#121629] shadow-lg active:scale-95 active:bg-[#FB8500] sm:flex sm:h-26"
               >
                 <Flame className="h-5 w-5" />
                 <span>MAX</span>

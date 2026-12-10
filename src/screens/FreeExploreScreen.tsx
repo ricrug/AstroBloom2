@@ -869,9 +869,9 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
       />
 
       {/* TOP FLOATING HUD OVERLAY */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col gap-1.5 p-2.5 px-safe sm:gap-2 sm:p-4 [@media(max-height:480px)]:gap-1 [@media(max-height:480px)]:p-2">
+      <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-col gap-1 p-1.5 px-safe sm:gap-2 sm:p-3 [@media(max-height:500px)]:gap-1 [@media(max-height:500px)]:p-1.5">
         {/* Row 1: Scrollable Planet Focus Chips */}
-        <div className="pointer-events-auto flex gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+        <div className="pointer-events-auto flex gap-1 overflow-x-auto pb-0.5 no-scrollbar sm:gap-1.5">
           {CELESTIAL_BODIES.map((b) => {
             const isApproach = b.id === approachingPlanetId;
             const active = b.id === (focusedId ?? selectedId);
@@ -880,7 +880,7 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
                 key={b.id}
                 type="button"
                 onClick={() => focusPlanet(b)}
-                className={`inline-flex min-h-[32px] shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap transition-colors sm:min-h-[36px] sm:px-3 sm:py-1 sm:text-xs ${
+                className={`inline-flex min-h-[26px] shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold whitespace-nowrap transition-colors sm:min-h-[34px] sm:gap-1.5 sm:px-3 sm:py-1 sm:text-xs [@media(max-height:500px)]:min-h-[24px] [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:text-[10px] ${
                   isApproach
                     ? 'border-[#2CEAA3] bg-[#2CEAA3] text-[#070B19] shadow-[0_0_14px_rgba(44,234,163,0.45)]'
                     : active
@@ -889,7 +889,7 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
                 }`}
               >
                 <span
-                  className="h-2 w-2 rounded-full sm:h-2.5 sm:w-2.5"
+                  className="h-1.5 w-1.5 rounded-full sm:h-2.5 sm:w-2.5"
                   style={{ backgroundColor: isApproach ? '#070B19' : b.primaryColor }}
                 />
                 <span>{b.name}</span>
@@ -898,21 +898,21 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
           })}
         </div>
 
-        {/* Row 2: Controls Strip (Left) + Cockpit / Asteroid CTAs (Right) */}
-        <div className="flex flex-wrap items-center justify-between gap-1.5 sm:gap-2">
-          <div className="pointer-events-auto flex flex-wrap items-center gap-1 sm:gap-1.5">
+        {/* Row 2: Single-line scrollable Controls Strip (Left) + Cockpit / Asteroid CTAs (Right) */}
+        <div className="pointer-events-auto flex items-center justify-between gap-1.5 overflow-x-auto no-scrollbar sm:gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
             <button
               type="button"
               onClick={() => setPaused((p) => !p)}
               aria-label={paused ? 'Riprendi orbite' : 'Metti in pausa'}
-              className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#394D8F] bg-[#070B19]/84 text-[#F6F8FF] hover:bg-[#17224A] sm:h-9 sm:w-9"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#394D8F] bg-[#070B19]/84 text-[#F6F8FF] hover:bg-[#17224A] sm:h-9 sm:w-9 sm:rounded-xl [@media(max-height:500px)]:h-7 [@media(max-height:500px)]:w-7"
             >
-              {paused ? <Play className="h-3.5 w-3.5 text-[#2CEAA3] sm:h-4 sm:w-4" /> : <Pause className="h-3.5 w-3.5 text-[#FFB703] sm:h-4 sm:w-4" />}
+              {paused ? <Play className="h-3 w-3 text-[#2CEAA3] sm:h-4 sm:w-4" /> : <Pause className="h-3 w-3 text-[#FFB703] sm:h-4 sm:w-4" />}
             </button>
             <div
               role="group"
               aria-label="Velocità orbite"
-              className="inline-flex h-8 items-center rounded-xl border border-[#394D8F] bg-[#070B19]/88 p-0.5 font-mono text-[10px] font-bold sm:h-9 sm:text-[11px]"
+              className="inline-flex h-7 shrink-0 items-center rounded-lg border border-[#394D8F] bg-[#070B19]/88 p-0.5 font-mono text-[9px] font-bold sm:h-9 sm:rounded-xl sm:text-[11px] [@media(max-height:500px)]:h-7 [@media(max-height:500px)]:text-[9px]"
             >
               {(
                 [
@@ -933,7 +933,7 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
                       setOrbitPreset(opt.id);
                       if (paused) setPaused(false);
                     }}
-                    className={`h-full rounded-lg px-1.5 transition-colors whitespace-nowrap sm:px-2 ${
+                    className={`h-full rounded-md px-1.5 transition-colors whitespace-nowrap sm:rounded-lg sm:px-2 ${
                       active
                         ? opt.id === 'real'
                           ? 'bg-[#2CEAA3] text-[#070B19]'
@@ -941,8 +941,8 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
                         : 'text-[#B7C3E8] hover:text-white'
                     }`}
                   >
-                    <span className="sm:hidden">{opt.short}</span>
-                    <span className="hidden sm:inline">{opt.full}</span>
+                    <span className="md:hidden">{opt.short}</span>
+                    <span className="hidden md:inline">{opt.full}</span>
                   </button>
                 );
               })}
@@ -951,22 +951,23 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
               type="button"
               onClick={() => setShowOrbits((v) => !v)}
               aria-label="Mostra o nascondi orbite"
-              className={`inline-flex h-8 items-center gap-1 rounded-xl border px-2 text-[11px] font-bold sm:h-9 sm:px-2.5 sm:text-xs ${
+              className={`inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border px-1.5 text-[10px] font-bold sm:h-9 sm:rounded-xl sm:px-2.5 sm:text-xs [@media(max-height:500px)]:h-7 [@media(max-height:500px)]:px-1.5 ${
                 showOrbits
                   ? 'border-[#00E5FF] bg-[#00E5FF]/15 text-[#00E5FF]'
                   : 'border-[#394D8F] bg-[#070B19]/84 text-[#B7C3E8]'
               }`}
             >
               <Orbit className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Orbite</span>
+              <span className="hidden md:inline">Orbite</span>
             </button>
             <button
               type="button"
               onClick={resetSystemView}
-              className="inline-flex h-8 items-center gap-1 rounded-xl border border-[#394D8F] bg-[#070B19]/84 px-2 text-[11px] font-bold text-[#F6F8FF] hover:bg-[#17224A] sm:h-9 sm:px-2.5 sm:text-xs"
+              aria-label="Vista sistema solare"
+              className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border border-[#394D8F] bg-[#070B19]/84 px-1.5 text-[10px] font-bold text-[#F6F8FF] hover:bg-[#17224A] sm:h-9 sm:rounded-xl sm:px-2.5 sm:text-xs [@media(max-height:500px)]:h-7 [@media(max-height:500px)]:px-1.5"
             >
               <RotateCcw className="h-3.5 w-3.5 text-[#B7C3E8]" />
-              <span className="hidden xs:inline sm:inline">Sistema</span>
+              <span className="hidden md:inline">Sistema</span>
             </button>
             <button
               type="button"
@@ -974,7 +975,7 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
                 simRef.current.camZoom = Math.max(0.45, simRef.current.camZoom * 0.8);
               }}
               aria-label="Zoom indietro"
-              className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#394D8F] bg-[#070B19]/84 text-[#F6F8FF] hover:bg-[#17224A] sm:h-9 sm:w-9"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#394D8F] bg-[#070B19]/84 text-[#F6F8FF] hover:bg-[#17224A] sm:h-9 sm:w-9 sm:rounded-xl [@media(max-height:500px)]:h-7 [@media(max-height:500px)]:w-7"
             >
               <ZoomOut className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </button>
@@ -984,24 +985,24 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
                 simRef.current.camZoom = Math.min(6.5, simRef.current.camZoom * 1.25);
               }}
               aria-label="Zoom avanti"
-              className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#394D8F] bg-[#070B19]/84 text-[#F6F8FF] hover:bg-[#17224A] sm:h-9 sm:w-9"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[#394D8F] bg-[#070B19]/84 text-[#F6F8FF] hover:bg-[#17224A] sm:h-9 sm:w-9 sm:rounded-xl [@media(max-height:500px)]:h-7 [@media(max-height:500px)]:w-7"
             >
               <ZoomIn className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </button>
           </div>
 
-          <div className="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
+          <div className="flex shrink-0 items-center gap-1 sm:gap-2">
             <button
               type="button"
               onClick={() => {
                 void triggerHaptic('medium');
                 onOpenFirstPersonCockpit();
               }}
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl bg-[#00E5FF] px-2.5 py-1 text-[11px] font-bold text-[#070B19] shadow-lg hover:bg-[#49eeff] whitespace-nowrap sm:min-h-[38px] sm:px-3.5 sm:py-1.5 sm:text-xs"
+              className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#00E5FF] px-2 text-[10px] font-bold text-[#070B19] shadow-lg hover:bg-[#49eeff] whitespace-nowrap sm:h-9 sm:gap-1.5 sm:rounded-xl sm:px-3.5 sm:text-xs [@media(max-height:500px)]:h-7 [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:text-[10px]"
             >
               <Eye className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              <span className="sm:hidden">Cabina</span>
-              <span className="hidden sm:inline">Cabina 1ª Persona</span>
+              <span className="md:hidden">Cabina</span>
+              <span className="hidden md:inline">Cabina 1ª Persona</span>
             </button>
             <button
               type="button"
@@ -1009,39 +1010,39 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
                 void triggerHaptic('medium');
                 onOpenAsteroidDodge();
               }}
-              className="inline-flex min-h-[34px] items-center gap-1.5 rounded-xl bg-[#FF4D8D] px-2.5 py-1 text-[11px] font-bold text-white shadow-lg hover:bg-[#ff669d] whitespace-nowrap sm:min-h-[38px] sm:px-3.5 sm:py-1.5 sm:text-xs"
+              className="inline-flex h-7 items-center gap-1 rounded-lg bg-[#FF4D8D] px-2 text-[10px] font-bold text-white shadow-lg hover:bg-[#ff669d] whitespace-nowrap sm:h-9 sm:gap-1.5 sm:rounded-xl sm:px-3.5 sm:text-xs [@media(max-height:500px)]:h-7 [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:text-[10px]"
             >
               <Rocket className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              <span className="sm:hidden">Asteroidi</span>
-              <span className="hidden sm:inline">Scansa Asteroidi</span>
+              <span className="md:hidden">Asteroidi</span>
+              <span className="hidden md:inline">Scansa Asteroidi</span>
             </button>
           </div>
         </div>
       </div>
 
       {/* BOTTOM HUD ROW: Non-Overlapping Proximity Card (Left) + 3D Flight Pad (Right) */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-end justify-between gap-2 px-2.5 pb-2.5 px-safe sm:gap-4 sm:px-4 sm:pb-4 [@media(max-height:480px)]:px-2 [@media(max-height:480px)]:pb-2">
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 flex items-end justify-between gap-1.5 px-2 pb-2 px-safe sm:gap-4 sm:px-4 sm:pb-4 [@media(max-height:500px)]:px-2 [@media(max-height:500px)]:pb-1.5">
         {/* BOTTOM-LEFT: SpaceBloom Cream Proximity Card */}
-        <div className="pointer-events-auto min-w-0 flex-1 max-w-[230px] sm:max-w-[330px]">
+        <div className="pointer-events-auto min-w-0 flex-1 max-w-[186px] sm:max-w-[290px] [@media(max-height:500px)]:max-w-[205px]">
           <div
-            className={`rounded-2xl border-2 bg-[#FFF9E8]/96 p-2 text-[#121629] shadow-2xl transition-colors sm:rounded-3xl sm:p-3 ${
+            className={`rounded-2xl border-2 bg-[#FFF9E8]/96 p-1.5 text-[#121629] shadow-2xl transition-colors sm:rounded-3xl sm:p-3 [@media(max-height:500px)]:p-1.5 ${
               isApproachingActive
                 ? 'border-[#2CEAA3] shadow-[0_0_24px_rgba(44,234,163,0.35)]'
                 : 'border-[#FFB703]'
             }`}
           >
             <div className="flex items-start gap-2 sm:gap-2.5">
-              <div className="hidden shrink-0 sm:block">
+              <div className="hidden shrink-0 md:block [@media(max-height:500px)]:hidden">
                 <ChibiAvatar
                   profile={chibiProfile}
                   expression={isApproachingActive ? ChibiExpression.AMAZED : ChibiExpression.ROCKET}
-                  size={44}
+                  size={40}
                   showBadge={false}
                 />
               </div>
               <div className="min-w-0 flex-1">
                 <p
-                  className={`truncate font-mono text-[9px] font-bold uppercase tracking-wider sm:text-[10px] ${
+                  className={`truncate font-mono text-[8px] font-bold uppercase tracking-wider sm:text-[10px] [@media(max-height:500px)]:text-[8px] ${
                     isApproachingActive ? 'text-[#059669]' : 'text-[#B45309]'
                   }`}
                 >
@@ -1049,22 +1050,22 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
                     ? `★ ${approachingDistKmK.toLocaleString('it-IT')} mila km`
                     : `Vicino · ${activeBody.category}`}
                 </p>
-                <h2 className="truncate font-display text-sm font-bold text-[#121629] sm:text-base">
+                <h2 className="truncate font-display text-xs font-bold leading-tight text-[#121629] sm:text-base [@media(max-height:500px)]:text-xs">
                   {activeBody.name}
                 </h2>
-                <p className="hidden font-mono text-[11px] text-[#334155] sm:block [@media(max-height:480px)]:hidden">
+                <p className="hidden font-mono text-[11px] text-[#334155] md:block [@media(max-height:500px)]:hidden">
                   Inclinazione eclittica: {ORBITAL_INCLINATION_DEG[activeBody.id] ?? '1.5°'}
                 </p>
               </div>
             </div>
 
-            <div className="mt-2 flex items-center gap-1.5 sm:mt-2.5 sm:gap-2">
+            <div className="mt-1.5 flex items-center gap-1 sm:mt-2.5 sm:gap-2 [@media(max-height:500px)]:mt-1">
               <button
                 type="button"
                 onClick={() => onOpenPlanetDetail(activeBody.id)}
-                className="inline-flex min-h-[34px] flex-1 items-center justify-center gap-1 rounded-xl border border-[#121629]/20 bg-[#121629] px-2 py-1 text-[11px] font-bold text-[#FFF9E8] hover:bg-[#1e2544] sm:min-h-[36px] sm:px-3 sm:text-xs"
+                className="inline-flex min-h-[28px] flex-1 items-center justify-center gap-1 rounded-lg border border-[#121629]/20 bg-[#121629] px-1.5 py-0.5 text-[10px] font-bold text-[#FFF9E8] hover:bg-[#1e2544] sm:min-h-[36px] sm:rounded-xl sm:px-3 sm:text-xs [@media(max-height:500px)]:min-h-[26px] [@media(max-height:500px)]:text-[10px]"
               >
-                <Info className="h-3.5 w-3.5 shrink-0 text-[#FFB703]" />
+                <Info className="h-3 w-3 shrink-0 text-[#FFB703] sm:h-3.5 sm:w-3.5" />
                 <span>Scheda</span>
               </button>
               {canLand && (
@@ -1074,9 +1075,9 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
                     void triggerHaptic('medium');
                     onOpenLandingSimulator(activeBody.id);
                   }}
-                  className="inline-flex min-h-[34px] flex-1 items-center justify-center gap-1 rounded-xl bg-[#2CEAA3] px-2 py-1 text-[11px] font-bold text-[#121629] hover:bg-[#49f0b2] sm:min-h-[36px] sm:px-3 sm:text-xs"
+                  className="inline-flex min-h-[28px] flex-1 items-center justify-center gap-1 rounded-lg bg-[#2CEAA3] px-1.5 py-0.5 text-[10px] font-bold text-[#121629] hover:bg-[#49f0b2] sm:min-h-[36px] sm:rounded-xl sm:px-3 sm:text-xs [@media(max-height:500px)]:min-h-[26px] [@media(max-height:500px)]:text-[10px]"
                 >
-                  <PlaneLanding className="h-3.5 w-3.5 shrink-0" />
+                  <PlaneLanding className="h-3 w-3 shrink-0 sm:h-3.5 sm:w-3.5" />
                   <span>Atterra!</span>
                 </button>
               )}
@@ -1085,8 +1086,8 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
         </div>
 
         {/* BOTTOM-RIGHT: Floating 3D Flight Pad (CLOCHE / D-PAD) + Altitude Buttons */}
-        <div className="pointer-events-auto flex shrink-0 items-end gap-1.5 sm:gap-2">
-          <div className="flex flex-col gap-1.5">
+        <div className="pointer-events-auto flex shrink-0 items-end gap-1 sm:gap-2">
+          <div className="flex flex-col gap-1 sm:gap-1.5">
             <button
               type="button"
               aria-label="Sali sopra l'eclittica"
@@ -1103,9 +1104,9 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
               onLostPointerCapture={() => {
                 simRef.current.climbDir = 0;
               }}
-              className="flex h-9 w-9 touch-none items-center justify-center rounded-xl border border-[#394D8F] bg-[#070B19]/88 text-[#00E5FF] active:bg-[#00E5FF] active:text-[#070B19] sm:h-10 sm:w-10"
+              className="flex h-7 w-7 touch-none items-center justify-center rounded-lg border border-[#394D8F] bg-[#070B19]/88 text-[#00E5FF] active:bg-[#00E5FF] active:text-[#070B19] sm:h-10 sm:w-10 sm:rounded-xl [@media(max-height:500px)]:h-7 [@media(max-height:500px)]:w-7"
             >
-              <ArrowUp className="h-4 w-4" />
+              <ArrowUp className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </button>
             <button
               type="button"
@@ -1123,21 +1124,21 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
               onLostPointerCapture={() => {
                 simRef.current.climbDir = 0;
               }}
-              className="flex h-9 w-9 touch-none items-center justify-center rounded-xl border border-[#394D8F] bg-[#070B19]/88 text-[#00E5FF] active:bg-[#00E5FF] active:text-[#070B19] sm:h-10 sm:w-10"
+              className="flex h-7 w-7 touch-none items-center justify-center rounded-lg border border-[#394D8F] bg-[#070B19]/88 text-[#00E5FF] active:bg-[#00E5FF] active:text-[#070B19] sm:h-10 sm:w-10 sm:rounded-xl [@media(max-height:500px)]:h-7 [@media(max-height:500px)]:w-7"
             >
-              <ArrowDown className="h-4 w-4" />
+              <ArrowDown className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
             </button>
           </div>
 
-          <div className="flex flex-col items-center gap-1">
-            <div className="inline-flex rounded-lg border border-[#394D8F] bg-[#070B19]/90 p-0.5 font-mono text-[9px] font-bold">
+          <div className="flex flex-col items-center gap-0.5 sm:gap-1">
+            <div className="inline-flex rounded-md border border-[#394D8F] bg-[#070B19]/90 p-0.5 font-mono text-[8px] font-bold sm:rounded-lg sm:text-[9px]">
               <button
                 type="button"
                 onClick={() => {
                   resetJoystick();
                   setPadMode('cloche');
                 }}
-                className={`rounded-md px-1.5 py-0.5 transition-colors ${
+                className={`rounded px-1.5 py-0.5 transition-colors ${
                   padMode === 'cloche' ? 'bg-[#FFB703] text-[#070B19]' : 'text-[#B7C3E8]'
                 }`}
               >
@@ -1149,7 +1150,7 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
                   resetJoystick();
                   setPadMode('dpad');
                 }}
-                className={`rounded-md px-1.5 py-0.5 transition-colors ${
+                className={`rounded px-1.5 py-0.5 transition-colors ${
                   padMode === 'dpad' ? 'bg-[#FFB703] text-[#070B19]' : 'text-[#B7C3E8]'
                 }`}
               >
@@ -1186,26 +1187,26 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
                   }
                 }}
                 onLostPointerCapture={resetJoystick}
-                className={`relative flex h-22 w-22 touch-none items-center justify-center rounded-full border-2 bg-[#070B19]/88 shadow-xl transition-colors sm:h-24 sm:w-24 ${
+                className={`relative flex h-[70px] w-[70px] touch-none items-center justify-center rounded-full border-2 bg-[#070B19]/88 shadow-xl transition-colors sm:h-24 sm:w-24 [@media(max-height:500px)]:h-[66px] [@media(max-height:500px)]:w-[66px] ${
                   joyActive
                     ? 'border-[#FFB703] shadow-[0_0_20px_rgba(255,183,3,0.45)]'
                     : 'border-[#394D8F]'
                 }`}
               >
-                <span className="pointer-events-none absolute top-1 text-[8px] font-bold text-[#B7C3E8]/70">▲</span>
-                <span className="pointer-events-none absolute bottom-1 text-[8px] font-bold text-[#B7C3E8]/70">▼</span>
-                <span className="pointer-events-none absolute left-1.5 text-[8px] font-bold text-[#B7C3E8]/70">◀</span>
-                <span className="pointer-events-none absolute right-1.5 text-[8px] font-bold text-[#B7C3E8]/70">▶</span>
-                <div className="pointer-events-none h-10 w-10 rounded-full border border-dashed border-[#FFB703]/45 sm:h-11 sm:w-11" />
+                <span className="pointer-events-none absolute top-0.5 text-[7px] font-bold text-[#B7C3E8]/70 sm:top-1 sm:text-[8px]">▲</span>
+                <span className="pointer-events-none absolute bottom-0.5 text-[7px] font-bold text-[#B7C3E8]/70 sm:bottom-1 sm:text-[8px]">▼</span>
+                <span className="pointer-events-none absolute left-1 text-[7px] font-bold text-[#B7C3E8]/70 sm:left-1.5 sm:text-[8px]">◀</span>
+                <span className="pointer-events-none absolute right-1 text-[7px] font-bold text-[#B7C3E8]/70 sm:right-1.5 sm:text-[8px]">▶</span>
+                <div className="pointer-events-none h-8 w-8 rounded-full border border-dashed border-[#FFB703]/45 sm:h-11 sm:w-11 [@media(max-height:500px)]:h-7 [@media(max-height:500px)]:w-7" />
                 <div
                   style={{ transform: `translate(${joyKnob.x}px, ${joyKnob.y}px)` }}
-                  className="pointer-events-none absolute flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#FFB703] bg-[#17224A] shadow-[0_0_14px_rgba(255,183,3,0.45)] sm:h-10 sm:w-10"
+                  className="pointer-events-none absolute flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#FFB703] bg-[#17224A] shadow-[0_0_14px_rgba(255,183,3,0.45)] sm:h-10 sm:w-10 [@media(max-height:500px)]:h-6 [@media(max-height:500px)]:w-6"
                 >
-                  <div className="h-3 w-3 rounded-full bg-[#FFB703]" />
+                  <div className="h-2.5 w-2.5 rounded-full bg-[#FFB703] sm:h-3 sm:w-3" />
                 </div>
               </div>
             ) : (
-              <div className="grid h-22 w-22 grid-cols-3 gap-1 rounded-2xl border-2 border-[#394D8F] bg-[#070B19]/88 p-1 sm:h-24 sm:w-24">
+              <div className="grid h-[70px] w-[70px] grid-cols-3 gap-0.5 rounded-xl border-2 border-[#394D8F] bg-[#070B19]/88 p-1 sm:h-24 sm:w-24 sm:gap-1 sm:rounded-2xl [@media(max-height:500px)]:h-[66px] [@media(max-height:500px)]:w-[66px]">
                 <div />
                 <button
                   type="button"
@@ -1214,7 +1215,7 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
                   onPointerUp={() => (simRef.current.joyY = 0)}
                   onPointerLeave={() => (simRef.current.joyY = 0)}
                   onPointerCancel={() => (simRef.current.joyY = 0)}
-                  className="flex touch-none items-center justify-center rounded-lg bg-[#17224A] text-[10px] font-bold text-[#FFB703] active:bg-[#FFB703] active:text-[#070B19]"
+                  className="flex touch-none items-center justify-center rounded-md bg-[#17224A] text-[9px] font-bold text-[#FFB703] active:bg-[#FFB703] active:text-[#070B19] sm:rounded-lg sm:text-[10px]"
                 >
                   ▲
                 </button>
@@ -1226,11 +1227,11 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
                   onPointerUp={() => (simRef.current.joyX = 0)}
                   onPointerLeave={() => (simRef.current.joyX = 0)}
                   onPointerCancel={() => (simRef.current.joyX = 0)}
-                  className="flex touch-none items-center justify-center rounded-lg bg-[#17224A] text-[10px] font-bold text-[#FFB703] active:bg-[#FFB703] active:text-[#070B19]"
+                  className="flex touch-none items-center justify-center rounded-md bg-[#17224A] text-[9px] font-bold text-[#FFB703] active:bg-[#FFB703] active:text-[#070B19] sm:rounded-lg sm:text-[10px]"
                 >
                   ◀
                 </button>
-                <div className="flex items-center justify-center rounded-lg bg-[#0F1733] text-[8px] font-bold text-[#00E5FF]">
+                <div className="flex items-center justify-center rounded-md bg-[#0F1733] text-[7px] font-bold text-[#00E5FF] sm:rounded-lg sm:text-[8px]">
                   3D
                 </div>
                 <button
@@ -1240,7 +1241,7 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
                   onPointerUp={() => (simRef.current.joyX = 0)}
                   onPointerLeave={() => (simRef.current.joyX = 0)}
                   onPointerCancel={() => (simRef.current.joyX = 0)}
-                  className="flex touch-none items-center justify-center rounded-lg bg-[#17224A] text-[10px] font-bold text-[#FFB703] active:bg-[#FFB703] active:text-[#070B19]"
+                  className="flex touch-none items-center justify-center rounded-md bg-[#17224A] text-[9px] font-bold text-[#FFB703] active:bg-[#FFB703] active:text-[#070B19] sm:rounded-lg sm:text-[10px]"
                 >
                   ▶
                 </button>
@@ -1252,7 +1253,7 @@ export const FreeExploreScreen: React.FC<FreeExploreScreenProps> = ({
                   onPointerUp={() => (simRef.current.joyY = 0)}
                   onPointerLeave={() => (simRef.current.joyY = 0)}
                   onPointerCancel={() => (simRef.current.joyY = 0)}
-                  className="flex touch-none items-center justify-center rounded-lg bg-[#17224A] text-[10px] font-bold text-[#FFB703] active:bg-[#FFB703] active:text-[#070B19]"
+                  className="flex touch-none items-center justify-center rounded-md bg-[#17224A] text-[9px] font-bold text-[#FFB703] active:bg-[#FFB703] active:text-[#070B19] sm:rounded-lg sm:text-[10px]"
                 >
                   ▼
                 </button>

@@ -34,7 +34,7 @@ export default defineConfig(() => {
             'Esplora il Sistema Solare in 3D, guida la navicella spaziale, simula atterraggi, sbarca sui pianeti con foto NASA/ESA e scopri 7 laboratori scientifici.',
           theme_color: '#070b19',
           background_color: '#070b19',
-          display: 'fullscreen',
+          display: 'standalone',
           display_override: ['fullscreen', 'standalone'],
           orientation: 'portrait',
           start_url: base,
