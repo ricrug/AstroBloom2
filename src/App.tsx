@@ -152,7 +152,7 @@ const AstroViaggioShell: React.FC = () => {
     [applyTargetOrientation],
   );
 
-  // Avvio: tema scuro + tentativo immediato fullscreen nativo/web
+  // Avvio: tema scuro + tentativo immediato fullscreen nativo/web + blocco tasto destro / menu pressione lunga
   useEffect(() => {
     document.documentElement.classList.add('dark');
     void syncStatusBarTheme('dark');
@@ -160,6 +160,36 @@ const AstroViaggioShell: React.FC = () => {
     if (!userDismissedFullscreenRef.current) {
       void enterFullscreen();
     }
+
+    const blockContextMenu = (e: MouseEvent) => {
+      e.preventDefault();
+    };
+    const blockSecondaryButton = (e: MouseEvent | PointerEvent) => {
+      if (e.button === 2) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    const blockNativeDrag = (e: DragEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'IMG' || target.tagName === 'A' || target.tagName === 'CANVAS')) {
+        e.preventDefault();
+      }
+    };
+
+    window.addEventListener('contextmenu', blockContextMenu, { capture: true });
+    window.addEventListener('auxclick', blockSecondaryButton, { capture: true });
+    window.addEventListener('pointerdown', blockSecondaryButton, { capture: true });
+    window.addEventListener('mousedown', blockSecondaryButton, { capture: true });
+    window.addEventListener('dragstart', blockNativeDrag, { capture: true });
+
+    return () => {
+      window.removeEventListener('contextmenu', blockContextMenu, { capture: true });
+      window.removeEventListener('auxclick', blockSecondaryButton, { capture: true });
+      window.removeEventListener('pointerdown', blockSecondaryButton, { capture: true });
+      window.removeEventListener('mousedown', blockSecondaryButton, { capture: true });
+      window.removeEventListener('dragstart', blockNativeDrag, { capture: true });
+    };
   }, []);
 
   // Monitora stato fullscreen

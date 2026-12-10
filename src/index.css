@@ -36,6 +36,9 @@
     background-color: #070B19;
     color: #F6F8FF;
     -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
     scroll-behavior: smooth;
   }
 
@@ -43,6 +46,25 @@
     background-color: #070B19;
     color: #F6F8FF;
     overscroll-behavior-y: none;
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  input,
+  textarea,
+  [contenteditable="true"] {
+    -webkit-touch-callout: default;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
+  img,
+  svg,
+  canvas,
+  button {
+    -webkit-touch-callout: none;
+    -webkit-user-drag: none;
   }
 
   h1, h2, h3, .font-display {
