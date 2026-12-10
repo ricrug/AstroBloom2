@@ -5,14 +5,15 @@ import {
   FlaskConical,
   Globe,
   HelpCircle,
+  Info,
   Maximize2,
   Minimize2,
   RotateCw,
   Sparkles,
-  User,
   X,
 } from 'lucide-react';
 import { ChibiCustomizerSheet } from './components/ChibiAvatar';
+import { InfoSourcesModal } from './components/InfoSourcesModal';
 import { OfflineIndicator } from './components/OfflineIndicator';
 import { PWAInstallButton } from './components/PWAInstallButton';
 import {
@@ -76,6 +77,7 @@ const AstroViaggioShell: React.FC = () => {
     { type: 'tab', tab: 'planets' },
   ]);
   const [showChibiSheet, setShowChibiSheet] = useState(false);
+  const [showInfoModal, setShowInfoModal] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(() => isFullscreenActive());
   const [isPortraitMobile, setIsPortraitMobile] = useState(() =>
     typeof window !== 'undefined'
@@ -326,6 +328,10 @@ const AstroViaggioShell: React.FC = () => {
 
   useEffect(() => {
     return registerAndroidBackHandler(() => {
+      if (showInfoModal) {
+        setShowInfoModal(false);
+        return;
+      }
       if (showChibiSheet) {
         setShowChibiSheet(false);
         return;
@@ -339,7 +345,7 @@ const AstroViaggioShell: React.FC = () => {
         return stack;
       });
     });
-  }, [showChibiSheet]);
+  }, [showChibiSheet, showInfoModal]);
 
   if (showSplash) {
     return <SplashScreen onSplashFinished={() => setShowSplash(false)} />;
@@ -565,13 +571,13 @@ const AstroViaggioShell: React.FC = () => {
 
               <button
                 type="button"
-                onClick={() => setShowChibiSheet(true)}
+                onClick={() => setShowInfoModal(true)}
+                aria-label="Informazioni, fonti fotografiche e licenze"
+                title="Info, Fonti e Crediti"
                 className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#394D8F] bg-[#17224A] px-2.5 py-1 text-xs font-bold text-[#F6F8FF] transition-colors hover:bg-[#202F63] whitespace-nowrap shrink-0 sm:min-h-[40px] sm:gap-2 sm:px-3.5 sm:py-1.5"
               >
-                <User className="h-4 w-4 text-[#FFB703]" />
-                <span className="max-w-[90px] truncate sm:max-w-[110px]">
-                  {store.chibiProfile.name}
-                </span>
+                <Info className="h-4 w-4 text-[#FFB703]" aria-hidden="true" />
+                <span>Info</span>
               </button>
             </div>
           </div>
@@ -699,6 +705,14 @@ const AstroViaggioShell: React.FC = () => {
           profile={store.chibiProfile}
           onDismiss={() => setShowChibiSheet(false)}
           onSave={store.updateChibiProfile}
+        />
+      )}
+
+      {showInfoModal && (
+        <InfoSourcesModal
+          explorerName={store.chibiProfile.name}
+          onDismiss={() => setShowInfoModal(false)}
+          onOpenChibiCustomizer={() => setShowChibiSheet(true)}
         />
       )}
 

@@ -244,6 +244,9 @@ export interface OfficialPhotoRecord {
   scientificTip: string;
   category: string;
   credit: string;
+  catalogId?: string;
+  license?: string;
+  sourceUrl?: string;
 }
 
 export type SurfaceArtifactKind =

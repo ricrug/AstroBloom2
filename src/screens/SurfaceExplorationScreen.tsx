@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import {
   getEnvironmentForPlanet,
+  getPhotoById,
   getPhotosForPlanet,
   getPoisForPlanet,
   getSamplesForPlanet,
@@ -1143,7 +1144,9 @@ export const SurfaceExplorationScreen: React.FC<SurfaceExplorationScreenProps> =
   };
 
   const activePoiPhoto = activePoi?.associatedPhotoId
-    ? photos.find((p) => p.id === activePoi.associatedPhotoId) || photos[0]
+    ? getPhotoById(activePoi.associatedPhotoId) ||
+      photos.find((p) => p.id === activePoi.associatedPhotoId) ||
+      photos[0]
     : photos[0];
 
   const compassTicks = [-30, -15, 0, 15, 30].map((offset) => ({
@@ -1788,6 +1791,13 @@ export const SurfaceExplorationScreen: React.FC<SurfaceExplorationScreenProps> =
                     <p className="mt-0.5 font-mono text-[10px] text-[#B7C3E8]">
                       Data: {activePoiPhoto.captureDate} · {activePoiPhoto.credit}
                     </p>
+                    {(activePoiPhoto.catalogId || activePoiPhoto.license) && (
+                      <p className="mt-1 font-mono text-[10px] text-[#2CEAA3]/90">
+                        {activePoiPhoto.catalogId ? `ID: ${activePoiPhoto.catalogId}` : ''}
+                        {activePoiPhoto.catalogId && activePoiPhoto.license ? ' · ' : ''}
+                        {activePoiPhoto.license ?? ''}
+                      </p>
+                    )}
                   </div>
                 </div>
               )}
@@ -1942,7 +1952,13 @@ export const SurfaceExplorationScreen: React.FC<SurfaceExplorationScreenProps> =
                     </p>
                     <p className="font-mono text-[11px] text-[#B7C3E8]/80">
                       Crediti: {photo.credit}
+                      {photo.catalogId ? ` · ID: ${photo.catalogId}` : ''}
                     </p>
+                    {photo.license && (
+                      <p className="font-mono text-[10px] text-[#2CEAA3]/90">
+                        Licenza: {photo.license}
+                      </p>
+                    )}
                   </div>
                 </article>
               ))}
