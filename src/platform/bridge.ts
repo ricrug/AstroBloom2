@@ -113,11 +113,44 @@ interface FullscreenElement extends HTMLElement {
   webkitRequestFullscreen?: () => Promise<void> | void;
 }
 
+export function isIosDevice(): boolean {
+  if (typeof navigator === 'undefined') {
+    return false;
+  }
+  const ua = navigator.userAgent || '';
+  return (
+    /iPhone|iPad|iPod/i.test(ua) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  );
+}
+
+export function isEdgeIos(): boolean {
+  if (typeof navigator === 'undefined') {
+    return false;
+  }
+  return /EdgiOS/i.test(navigator.userAgent || '');
+}
+
+export function isStandaloneDisplayMode(): boolean {
+  if (typeof window === 'undefined') {
+    return false;
+  }
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    window.matchMedia('(display-mode: fullscreen)').matches ||
+    (window.navigator as unknown as { standalone?: boolean }).standalone === true
+  );
+}
+
 export function isFullscreenSupported(): boolean {
   if (Capacitor.isNativePlatform()) {
     return true;
   }
   if (typeof document === 'undefined') {
+    return false;
+  }
+  // Su iPhone (Safari, Edge, Chrome) WebKit non implementa la Web Fullscreen API
+  if (typeof navigator !== 'undefined' && /iPhone|iPod/i.test(navigator.userAgent || '')) {
     return false;
   }
   const doc = document as FullscreenDocument;
@@ -138,8 +171,7 @@ export function isFullscreenActive(): boolean {
   return Boolean(
     doc.fullscreenElement ||
       doc.webkitFullscreenElement ||
-      (typeof window !== 'undefined' &&
-        window.matchMedia('(display-mode: fullscreen)').matches),
+      isStandaloneDisplayMode(),
   );
 }
 

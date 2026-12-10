@@ -20,8 +20,11 @@ import {
   enterImmersiveLandscape,
   enterImmersivePortrait,
   getPlatformInfo,
+  isEdgeIos,
   isFullscreenActive,
   isFullscreenSupported,
+  isIosDevice,
+  isStandaloneDisplayMode,
   lockLandscapeOrientation,
   lockPortraitOrientation,
   registerAndroidBackHandler,
@@ -86,7 +89,12 @@ const AstroViaggioShell: React.FC = () => {
       : false,
   );
   const [dismissedRotateHint, setDismissedRotateHint] = useState(false);
+  const [softFullscreen, setSoftFullscreen] = useState(false);
+  const [showIosFullscreenTip, setShowIosFullscreenTip] = useState(false);
+  const iosTipShownRef = useRef(false);
   const fullscreenSupported = isFullscreenSupported();
+  const isIosBrowser = isIosDevice() && !isStandaloneDisplayMode() && !fullscreenSupported;
+  const edgeOnIos = isEdgeIos();
   const userDismissedFullscreenRef = useRef(false);
   const prevFullscreenRef = useRef(false);
 
@@ -284,6 +292,21 @@ const AstroViaggioShell: React.FC = () => {
   }, [isLandscapeView]);
 
   const handleToggleFullscreen = useCallback(async () => {
+    if (isIosBrowser) {
+      setSoftFullscreen((prev) => {
+        const next = !prev;
+        if (next) {
+          window.scrollTo(0, 1);
+          if (!iosTipShownRef.current) {
+            iosTipShownRef.current = true;
+            setShowIosFullscreenTip(true);
+          }
+        }
+        return next;
+      });
+      return;
+    }
+
     if (isFullscreenActive()) {
       userDismissedFullscreenRef.current = true;
       await toggleFullscreen();
@@ -298,7 +321,7 @@ const AstroViaggioShell: React.FC = () => {
         await lockPortraitOrientation();
       }
     }
-  }, [isLandscapeView]);
+  }, [isIosBrowser, isLandscapeView]);
 
   useEffect(() => {
     return registerAndroidBackHandler(() => {
@@ -461,86 +484,111 @@ const AstroViaggioShell: React.FC = () => {
           : 'min-h-[100dvh] bg-[#070B19] text-[#F6F8FF]'
       }
     >
-      {/* Adaptive 3-Zone Top Bar */}
-      <header
-        className={`z-30 shrink-0 border-b border-[#394D8F]/60 bg-[#0F1733]/92 pt-safe px-safe backdrop-blur-md ${
-          isFreeExploreTab ? 'relative' : 'sticky top-0'
-        }`}
-      >
-        <div
-          className={`mx-auto flex max-w-6xl items-center justify-between gap-3 px-3 sm:gap-6 sm:px-6 lg:px-8 ${
-            isFreeExploreTab
-              ? 'h-12 sm:h-14 [@media(max-height:500px)]:h-11'
-              : 'h-14'
+      {/* Adaptive 3-Zone Top Bar (collapses cleanly in iOS soft-fullscreen mode) */}
+      {!softFullscreen && (
+        <header
+          className={`z-30 shrink-0 border-b border-[#394D8F]/60 bg-[#0F1733]/92 pt-safe px-safe backdrop-blur-md ${
+            isFreeExploreTab ? 'relative' : 'sticky top-0'
           }`}
         >
-          <button
-            type="button"
-            onClick={() => switchTab('planets')}
-            className="font-display text-base font-bold tracking-tight text-[#F6F8FF] whitespace-nowrap shrink-0 sm:text-lg"
+          <div
+            className={`mx-auto flex max-w-6xl items-center justify-between gap-3 px-3 sm:gap-6 sm:px-6 lg:px-8 ${
+              isFreeExploreTab
+                ? 'h-12 sm:h-14 [@media(max-height:500px)]:h-11'
+                : 'h-14'
+            }`}
           >
-            AstroViaggio
-          </button>
-
-          <nav
-            aria-label="Navigazione principale"
-            className="hidden items-center gap-6 md:flex"
-          >
-            {TABS.map((tab) => {
-              const active = currentRoute.tab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => switchTab(tab.id)}
-                  className={`relative py-1 text-sm font-bold transition-colors whitespace-nowrap shrink-0 ${
-                    active ? 'text-[#FFB703]' : 'text-[#B7C3E8] hover:text-[#F6F8FF]'
-                  }`}
-                >
-                  {tab.label}
-                  {active && (
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-x-0 -bottom-[17px] h-0.5 bg-[#FFB703]"
-                    />
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-
-          <div className="flex items-center gap-1.5 shrink-0 sm:gap-2">
-            <PWAInstallButton compact />
-
-            {fullscreenSupported && (
-              <button
-                type="button"
-                onClick={() => void handleToggleFullscreen()}
-                aria-label={isFullscreen ? 'Esci da schermo intero' : 'Attiva schermo intero'}
-                title={isFullscreen ? 'Esci da schermo intero' : 'Schermo intero'}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#394D8F] bg-[#17224A] text-[#00E5FF] transition-colors hover:bg-[#202F63] shrink-0 sm:h-10 sm:w-10"
-              >
-                {isFullscreen ? (
-                  <Minimize2 className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <Maximize2 className="h-4 w-4" aria-hidden="true" />
-                )}
-              </button>
-            )}
-
             <button
               type="button"
-              onClick={() => setShowChibiSheet(true)}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#394D8F] bg-[#17224A] px-2.5 py-1 text-xs font-bold text-[#F6F8FF] transition-colors hover:bg-[#202F63] whitespace-nowrap shrink-0 sm:min-h-[40px] sm:gap-2 sm:px-3.5 sm:py-1.5"
+              onClick={() => switchTab('planets')}
+              className="font-display text-base font-bold tracking-tight text-[#F6F8FF] whitespace-nowrap shrink-0 sm:text-lg"
             >
-              <User className="h-4 w-4 text-[#FFB703]" />
-              <span className="max-w-[90px] truncate sm:max-w-[110px]">
-                {store.chibiProfile.name}
-              </span>
+              AstroViaggio
             </button>
+
+            <nav
+              aria-label="Navigazione principale"
+              className="hidden items-center gap-6 md:flex"
+            >
+              {TABS.map((tab) => {
+                const active = currentRoute.tab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => switchTab(tab.id)}
+                    className={`relative py-1 text-sm font-bold transition-colors whitespace-nowrap shrink-0 ${
+                      active ? 'text-[#FFB703]' : 'text-[#B7C3E8] hover:text-[#F6F8FF]'
+                    }`}
+                  >
+                    {tab.label}
+                    {active && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute inset-x-0 -bottom-[17px] h-0.5 bg-[#FFB703]"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+
+            <div className="flex items-center gap-1.5 shrink-0 sm:gap-2">
+              <PWAInstallButton compact />
+
+              {(fullscreenSupported || isIosBrowser) && (
+                <button
+                  type="button"
+                  onClick={() => void handleToggleFullscreen()}
+                  aria-label={
+                    isFullscreen || softFullscreen
+                      ? 'Esci da schermo intero'
+                      : 'Attiva schermo intero'
+                  }
+                  title={
+                    isFullscreen || softFullscreen
+                      ? 'Esci da schermo intero'
+                      : isIosBrowser
+                        ? 'Vista espansa / Fullscreen iPhone'
+                        : 'Schermo intero'
+                  }
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#394D8F] bg-[#17224A] text-[#00E5FF] transition-colors hover:bg-[#202F63] shrink-0 sm:h-10 sm:w-10"
+                >
+                  {isFullscreen || softFullscreen ? (
+                    <Minimize2 className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Maximize2 className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setShowChibiSheet(true)}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#394D8F] bg-[#17224A] px-2.5 py-1 text-xs font-bold text-[#F6F8FF] transition-colors hover:bg-[#202F63] whitespace-nowrap shrink-0 sm:min-h-[40px] sm:gap-2 sm:px-3.5 sm:py-1.5"
+              >
+                <User className="h-4 w-4 text-[#FFB703]" />
+                <span className="max-w-[90px] truncate sm:max-w-[110px]">
+                  {store.chibiProfile.name}
+                </span>
+              </button>
+            </div>
           </div>
-        </div>
-      </header>
+        </header>
+      )}
+
+      {softFullscreen && (
+        <button
+          type="button"
+          onClick={() => setSoftFullscreen(false)}
+          aria-label="Mostra barra superiore"
+          title="Esci da vista espansa"
+          className="fixed right-[calc(0.6rem+var(--safe-right))] top-[calc(0.5rem+var(--safe-top))] z-50 inline-flex h-9 items-center gap-1.5 rounded-full border border-[#00E5FF]/80 bg-[#070B19]/88 px-3 text-[11px] font-bold text-[#00E5FF] shadow-xl backdrop-blur-md"
+        >
+          <Minimize2 className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>Barra</span>
+        </button>
+      )}
 
       {/* Active Top-Level Tab Content */}
       <main
@@ -647,6 +695,47 @@ const AstroViaggioShell: React.FC = () => {
           onDismiss={() => setShowChibiSheet(false)}
           onSave={store.updateChibiProfile}
         />
+      )}
+
+      {showIosFullscreenTip && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-4 backdrop-blur-sm sm:items-center"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="ios-fullscreen-tip-title"
+        >
+          <div className="w-full max-w-sm rounded-3xl border border-[#394D8F] bg-[#0F1733] p-5 text-[#F6F8FF] shadow-2xl">
+            <div className="flex items-start justify-between gap-3">
+              <h3
+                id="ios-fullscreen-tip-title"
+                className="font-display text-base font-bold text-[#FFB703]"
+              >
+                Schermo intero su iPhone
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowIosFullscreenTip(false)}
+                aria-label="Chiudi avviso"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[#17224A] text-[#B7C3E8] hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-[#B7C3E8]">
+              Su iPhone Apple blocca il fullscreen automatico nei browser{edgeOnIos ? ' (incluso Microsoft Edge)' : ''}. Ho attivato la <strong className="text-white">vista espansa</strong> nascondendo la barra superiore dell&apos;app.
+            </p>
+            <p className="mt-2.5 text-xs leading-relaxed text-[#F6F8FF]">
+              Per nascondere anche le barre del browser, tocca <strong className="text-[#00E5FF]">Condividi → Aggiungi alla schermata Home</strong>{edgeOnIos ? ' (da Edge o aprendo il link in Safari)' : ''} e avvia <strong className="text-[#2CEAA3]">AstroViaggio</strong> dall&apos;icona sulla Home.
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowIosFullscreenTip(false)}
+              className="mt-4 flex min-h-[42px] w-full items-center justify-center rounded-xl bg-[#FFB703] px-4 py-2 text-sm font-bold text-[#121629] hover:bg-[#ffc633]"
+            >
+              Continua in vista espansa
+            </button>
+          </div>
+        </div>
       )}
 
       {renderOrientationHint()}
